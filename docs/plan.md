@@ -75,8 +75,9 @@ builders — decided in Task 8.
 
 ### D5 — diff rendering
 
-Issues are already path-addressed leaves, so no full tree-diff is needed. `diffOf(issues)` groups by
-`path` and renders:
+Issues are already path-addressed leaves, so no full tree-diff is needed. `diffOf(schema, actual, issues)`
+materializes the expected side via `expectedOf(schema)` and the actual side via `serialize(actual)`, then
+walks both by each issue's `path` and renders:
 
 ```
 body.username
@@ -132,7 +133,7 @@ with coverage), and is merged into the feature branch only after acceptance. Sta
     `NaN`/bigint/Date/RegExp.
   - DoD: specs for each edge case.
 
-- [ ] **6. Diff renderer `diffOf`**
+- [x] **6. Diff renderer `diffOf`**
   - `diffOf(issues): string` (D5) — group by path, render `-expected / +actual`.
   - Depends on tasks 2, 4, 5.
   - DoD: specs assert exact diff output for representative mismatches.
