@@ -156,10 +156,10 @@ with coverage), and is merged into the feature branch only after acceptance. Sta
   - Drift guard: type-level check that `keyof ExpressionVisitor` covers every exported factory.
   - DoD: conformance spec green; drift guard compiles and fails when a rule is added but not the visitor.
 
-- [ ] **10. Final verification + `lib/` reconcile**
+- [x] **10. Final verification + `lib/` reconcile**
   - `tsc --noEmit` clean (incl. `test/**`); full suite green (core + loose/strict/esm).
   - Grep `lib/*.d.ts` for the old `ValidationResult` string shape and `readonly` regressions (per `narrow.md`).
-  - Commit reconciled `lib/` so the shipped artifact matches `src/`.
+  - Rebuild `lib/` (a gitignored build artifact under `pckg.core/lib`) so the shipped artifact matches `src/`; verify it emits `expressions` and no old-shape/`readonly` regressions. It is NOT committed.
   - DoD: all suites green; emitted `.d.ts` clean.
 
 ## Workflow
