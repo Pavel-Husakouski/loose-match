@@ -832,3 +832,165 @@ const ExpressionRenderer = new (class implements ExpressionVisitor<string> {
 export function toString(expression: ExpressionRule<any>): string {
   return expression.accept(ExpressionRenderer);
 }
+
+type Expected = Built<unknown>;
+
+const ExpectedRenderer = new (class implements ExpressionVisitor<unknown> {
+  literal(value: LiteralTypes): Expected {
+    return value;
+  }
+
+  anything(): Expected {
+    return 'anything()';
+  }
+
+  aBoolean(): Expected {
+    return '<boolean>';
+  }
+
+  aBigInt(): Expected {
+    return '<bigint>';
+  }
+
+  aNumber(): Expected {
+    return '<number>';
+  }
+
+  aString(options?: { length: number }): Expected {
+    return options == null ? '<string>' : { type: 'string', length: options.length };
+  }
+
+  aDate(): Expected {
+    return '<date>';
+  }
+
+  nullable(schema: SchemaRule<any>): Expected {
+    const expression = __toExpression(schema);
+
+    return { nullable: expression.accept(this) };
+  }
+
+  nullish(schema: SchemaRule<any>): Expected {
+    const expression = __toExpression(schema);
+
+    return { nullish: expression.accept(this) };
+  }
+
+  optional(schema: SchemaRule<any>): Expected {
+    const expression = __toExpression(schema);
+
+    return { optional: expression.accept(this) };
+  }
+
+  oneOf(schema: SchemaRule<any>[]): Expected {
+    const items = schema.map((item) => {
+      const expression = __toExpression(item);
+
+      return expression.accept(this);
+    });
+
+    return { oneOf: items };
+  }
+
+  allOf(schema: SchemaRule<any>[]): Expected {
+    const items = schema.map((item) => {
+      const expression = __toExpression(item);
+
+      return expression.accept(this);
+    });
+
+    return { allOf: items };
+  }
+
+  anyOf(schema: SchemaRule<any>[]): Expected {
+    const items = schema.map((item) => {
+      const expression = __toExpression(item);
+
+      return expression.accept(this);
+    });
+
+    return { anyOf: items };
+  }
+
+  re(rule: RegExp): Expected {
+    return rule.toString();
+  }
+
+  strictEqual(value: unknown): Expected {
+    return `strictEqual(${JSON.stringify(value)})`;
+  }
+
+  instanceOf(ctor: abstract new (...args: any[]) => any, extraRule?: ObjectRule<any>): Expected {
+    if (!extraRule) {
+      return `instanceOf(${ctor.name})`;
+    }
+
+    const entries = Object.entries(extraRule).map(([key, value]) => {
+      const expression = __toExpression(value);
+
+      return `${key}: ${expression.accept(this)}`;
+    });
+
+    return `instanceOf(${ctor.name}, { ${entries.join(', ')} })`;
+  }
+
+  isPrototypedBy(ctor: abstract new (...args: any[]) => any): Expected {
+    return `isPrototypedBy(${ctor.name})`;
+  }
+
+  predicate(fn: PredicateRule<any>, message?: string): Expected {
+    const name = fn.name || '<anonymous>';
+
+    return message == null ? `predicate(${name})` : `predicate(${name}, ${JSON.stringify(message)})`;
+  }
+
+  objectShape(schema: ObjectRule<any>): Expected {
+    const entries = Object.entries(schema).map(([key, value]) => {
+      const expression = __toExpression(value);
+
+      return [key, expression.accept(this)] as const;
+    });
+
+    return Object.fromEntries(entries);
+  }
+
+  objectLike(schema: ObjectRule<any>): Expected {
+    const entries = Object.entries(schema).map(([key, value]) => {
+      const expression = __toExpression(value);
+
+      return [key, expression.accept(this)] as const;
+    });
+
+    return Object.fromEntries(entries);
+  }
+
+  tuple(schema: SchemaRule<any>[]): Expected {
+    const items = schema.map((item) => {
+      const expression = __toExpression(item);
+
+      return expression.accept(this);
+    });
+
+    return items;
+  }
+
+  array(schema: SchemaRule<any>[]): Expected {
+    const items = schema.map((item) => {
+      const expression = __toExpression(item);
+
+      return expression.accept(this);
+    });
+
+    return items;
+  }
+
+  arrayOf(schema: SchemaRule<any>, options?: { length: number }): Expected {
+    const expression = __toExpression(schema);
+
+    return [expression.accept(this)];
+  }
+})();
+
+export function expectedOf<T extends SchemaRule<any>>(schema: T): unknown {
+  return __toExpression(schema).accept(ExpectedRenderer);
+}
