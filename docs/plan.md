@@ -114,7 +114,7 @@ with coverage), and is merged into the feature branch only after acceptance. Sta
   - DoD: `tsc --noEmit` clean; existing tests pass unchanged via `formatIssues`; emitted
     `lib/*.d.ts` uses the new `ValidationResult`.
 
-- [ ] **3. Precise error behavior in combinators**
+- [x] **3. Precise error behavior in combinators**
   - Thread `path` in `__props`/`__elements`/`__arrayExact`/`__arrayOf` (structured, not string concat).
   - `oneOf`/`anyOf`: attach `unionErrors` on 0 matches; `oneOf` reports matched branches on multiple matches.
   - `allOf`: report the failing branch's issues.
