@@ -1,0 +1,78 @@
+import { Json, serialize } from '../src';
+import { expect } from './@expect';
+
+const keysOf = (value: Json): string[] =>
+  typeof value === 'object' && value !== null && !Array.isArray(value) ? Object.keys(value) : [];
+
+describe('serialize', () => {
+  it('passes primitives through', () => {
+    expect(serialize(null)).to.match(null);
+    expect(serialize(true)).to.match(true);
+    expect(serialize(42)).to.match(42);
+    expect(serialize('x')).to.match('x');
+  });
+
+  it('renders undefined as a string', () => {
+    expect(serialize(undefined)).to.match('undefined');
+  });
+
+  it('keeps an undefined own key distinct from a missing key', () => {
+    const withKey = serialize({ a: undefined });
+    const withoutKey = serialize({});
+
+    expect(withKey).to.match({ a: 'undefined' });
+    expect(keysOf(withKey)).to.match(['a']);
+
+    expect(withoutKey).to.match({});
+    expect(keysOf(withoutKey)).to.match([]);
+  });
+
+  it('renders non-finite numbers as descriptive strings', () => {
+    expect(serialize(NaN)).to.match('NaN');
+    expect(serialize(Infinity)).to.match('Infinity');
+    expect(serialize(-Infinity)).to.match('-Infinity');
+  });
+
+  it('renders bigint with an n suffix', () => {
+    expect(serialize(7n)).to.match('7n');
+  });
+
+  it('renders dates as ISO strings and invalid dates as a sentinel', () => {
+    expect(serialize(new Date(0))).to.match('1970-01-01T00:00:00.000Z');
+    expect(serialize(new Date(NaN))).to.match('Invalid Date');
+  });
+
+  it('renders regexps via RegExp#toString', () => {
+    expect(serialize(/abc/gi)).to.match('/abc/gi');
+  });
+
+  it('serializes nested objects and arrays structurally', () => {
+    expect(serialize({ id: 1, tags: ['a', 'b'] })).to.match({ id: 1, tags: ['a', 'b'] });
+  });
+
+  it('reports an active ancestor as circular', () => {
+    const o: any = { a: 1 };
+    o.self = o;
+
+    expect(serialize(o)).to.match({ a: 1, self: '[Circular]' });
+  });
+
+  it('serializes a shared but non-circular reference in each branch', () => {
+    const s = { a: 1 };
+
+    expect(serialize([s, s])).to.match([{ a: 1 }, { a: 1 }]);
+  });
+
+  it('renders functions descriptively', () => {
+    expect(serialize(function isEven() {})).to.match('[Function: isEven]');
+    expect(serialize(() => {})).to.match('[Function: <anonymous>]');
+  });
+
+  it('renders symbols descriptively', () => {
+    expect(serialize(Symbol('x'))).to.match('Symbol(x)');
+  });
+
+  it('renders errors as name and message', () => {
+    expect(serialize(new TypeError('boom'))).to.match('TypeError: boom');
+  });
+});

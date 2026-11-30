@@ -251,6 +251,65 @@ export function __stringify(value: any): string {
 }
 
 /**
+ * A JSON-like tree produced by {@link serialize}
+ */
+export type Json =
+  | null
+  | boolean
+  | number
+  | string
+  | Json[]
+  | { [key: string]: Json };
+
+/**
+ * Serialize any value into a JSON-like tree for structural diffing.
+ *
+ * Cycle safe: an object is rendered as `'[Circular]'` only while it is an active
+ * ancestor, so a value shared between two branches is serialized in each of them.
+ * `undefined` becomes the string `'undefined'`, which keeps an own key distinct
+ * from a missing key.
+ */
+export function serialize(value: unknown, seen: WeakSet<object> = new WeakSet()): Json {
+  if (value === null) return null;
+  if (value === undefined) return 'undefined';
+
+  const t = typeof value;
+  if (t === 'boolean' || t === 'string') return value as boolean | string;
+  if (t === 'number') {
+    if (Number.isNaN(value)) return 'NaN';
+    if (value === Infinity) return 'Infinity';
+    if (value === -Infinity) return '-Infinity';
+    return value as number;
+  }
+  if (t === 'bigint') return `${value}n`;
+  if (t === 'symbol') return `Symbol(${(value as symbol).description ?? ''})`;
+  if (t === 'function') return `[Function: ${(value as Function).name || '<anonymous>'}]`;
+
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? 'Invalid Date' : value.toISOString();
+  }
+  if (value instanceof RegExp) return value.toString();
+  if (value instanceof Error) return `${value.name}: ${value.message}`;
+
+  if (seen.has(value)) return '[Circular]';
+  seen.add(value);
+
+  let result: Json;
+  if (Array.isArray(value)) {
+    const arr: Json[] = [];
+    for (let i = 0; i < value.length; i++) arr.push(serialize(value[i], seen));
+    result = arr;
+  } else {
+    const obj: { [key: string]: Json } = {};
+    for (const key of Object.keys(value)) obj[key] = serialize((value as any)[key], seen);
+    result = obj;
+  }
+
+  seen.delete(value);
+  return result;
+}
+
+/**
  * @internal
  */
 export const __typeRender: Record<__TypeOf, (value: any) => string> = {
