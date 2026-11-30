@@ -121,7 +121,7 @@ with coverage), and is merged into the feature branch only after acceptance. Sta
   - `literal`/`re`/`strictEqual`/`predicate`/`instanceOf` populate `expected`/`actual`.
   - DoD: new specs assert `path`, `unionErrors`, `expected`/`actual`; existing message assertions still green.
 
-- [ ] **4. `ExpectedRenderer` + `expectedOf`**
+- [x] **4. `ExpectedRenderer` + `expectedOf`**
   - Implement `ExpectedRenderer: ExpressionVisitor<unknown>` (D4); export `expectedOf(schema): unknown`.
   - Handle opaque matchers per D6.
   - DoD: specs assert expected descriptors for every node kind (literal, aString, re, objectShape,
