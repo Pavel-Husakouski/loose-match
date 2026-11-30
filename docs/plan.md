@@ -59,8 +59,9 @@ Replace string concatenation (`[prop]`, `[i]`) with a path prefix threaded throu
 
 `ExpressionRule` is the frontend and the primary schema; `match`/`validate` accept it and route it
 through the `FunctionRenderer` backend. `combinators.ts`/`literals.ts` stay as the function backend
-runtime. `Fn.*` either remains the backend namespace or becomes re-exports of the frontend
-builders — decided in Task 8.
+runtime. `Fn.*` remains the function-backend namespace (decided in Task 8): it builds `FunctionRule`s
+directly, while `expressions.*` builds `ExpressionRule`s and `toFunction` compiles the frontend to
+the backend.
 
 ### D4 — expected materialization
 
@@ -144,7 +145,7 @@ with coverage), and is merged into the feature branch only after acceptance. Sta
     `message` is the diff (when available) else `formatIssues`.
   - DoD: specs for `AssertionError.issues` and the message format.
 
-- [ ] **8. `match`/`validate` take the frontend; `Fn.*` becomes the function backend**
+- [x] **8. `match`/`validate` take the frontend; `Fn.*` becomes the function backend**
   - Route `ExpressionRule` through the `FunctionRenderer` backend inside `match`/`validate`.
   - Keep `Fn.*` as the function-backend namespace or re-export the frontend builders, without
     breaking existing import sites.
