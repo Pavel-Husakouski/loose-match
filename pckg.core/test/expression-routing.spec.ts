@@ -58,4 +58,27 @@ describe('expression routing', () => {
       ]);
     });
   });
+
+  describe('raw object schemas (bare {} === objectShape)', () => {
+    it('compiles a nested expression matcher inside a bare object', () => {
+      // valid value must not throw (regression: the nested expression used to be
+      // mis-compiled as a plain object)
+      match({ id: 'hello' }).with({ id: aString() });
+
+      const err = captured(() => match({ id: 42 }).with({ id: aString() }));
+      expect(err).to.match(instanceOf(AssertionError));
+      expect(err.message).to.match('id\n- expected: <string>\n+ actual: 42');
+    });
+
+    it('produces the same issues as the equivalent Fn.* schema', () => {
+      const viaExpression = validate({ id: aString() }, { id: 42 });
+      const viaFunction = validate({ id: mainAString() }, { id: 42 });
+
+      expect(viaExpression).to.match([
+        false,
+        [{ path: ['id'], code: 'type', message: 'expected a string, got [object Number]' }],
+      ]);
+      expect(viaExpression).to.match(viaFunction);
+    });
+  });
 });

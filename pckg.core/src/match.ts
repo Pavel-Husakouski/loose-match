@@ -1,17 +1,24 @@
 import { __toFunction } from './combinators.js';
-import { __isExpression, diffOf, expectedOf, toFunction } from './expressions.js';
+import { __isExpression, __toExpression, diffOf, expectedOf, toFunction } from './expressions.js';
 import { formatIssues, Infer, Issue, SchemaRule, ValidationResult } from './types.js';
 
 /**
  * Resolve a schema to its validation rule. Expression schemas are routed through
- * the function backend; everything else uses the plain combinator resolution.
+ * the function backend; raw schemas (literals/arrays/objects) may contain nested
+ * ExpressionRules, so they are converted through the expression frontend first —
+ * mirroring how the function API treats a bare object as `objectShape`. Bare
+ * functions (`Fn.*` FunctionRules) fall back to the plain combinator resolution.
  */
 function ruleOf(schema: SchemaRule<any>) {
   if (__isExpression(schema)) {
     return toFunction(schema as any);
   }
 
-  return __toFunction(schema);
+  try {
+    return toFunction(__toExpression(schema) as any);
+  } catch {
+    return __toFunction(schema);
+  }
 }
 
 /**
