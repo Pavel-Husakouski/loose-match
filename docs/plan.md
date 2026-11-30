@@ -32,7 +32,7 @@ which is also the prerequisite for OpenAPI generation later.
 
 ```ts
 type IssueCode =
-  | 'type' | 'literal' | 'regex' | 'arity' | 'union' | 'predicate' | 'ref';
+  | 'invalid' | 'type' | 'literal' | 'regex' | 'arity' | 'union' | 'predicate' | 'ref';
 
 type Issue = {
   path: PropertyKey[];
@@ -107,7 +107,7 @@ with coverage), and is merged into the feature branch only after acceptance. Sta
   - Update the render specs to import `toString` from `../src/expressions` instead of a local copy.
   - DoD: render specs green; `toString` is part of the public surface.
 
-- [ ] **2. Issue model + `ValidationResult` type change (foundation)**
+- [x] **2. Issue model + `ValidationResult` type change (foundation)**
   - Add `Issue`, `IssueCode`, and change `ValidationResult` to `[true] | [false, Issue[]]`.
   - Update `__invalid`, `FunctionRule`, `PredicateRule`, and every factory's signature.
   - Add `formatIssues(issues): string` that reproduces the current message strings.
