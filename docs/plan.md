@@ -127,7 +127,7 @@ with coverage), and is merged into the feature branch only after acceptance. Sta
   - DoD: specs assert expected descriptors for every node kind (literal, aString, re, objectShape,
     arrayOf, oneOf/allOf/anyOf, opaque matchers).
 
-- [ ] **5. Structural serializer `serialize`**
+- [x] **5. Structural serializer `serialize`**
   - `serialize(value): Json` — cycle-safe, distinguishes `undefined` vs missing key, handles
     `NaN`/bigint/Date/RegExp.
   - DoD: specs for each edge case.
