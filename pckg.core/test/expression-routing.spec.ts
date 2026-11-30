@@ -7,7 +7,7 @@ import {
   match,
   validate,
 } from '../src';
-import { aNumber, aString, objectShape } from '../src/expressions';
+import { aString, objectShape } from '../src/expressions';
 import { expect } from './@expect';
 
 function captured(fn: () => void): any {
