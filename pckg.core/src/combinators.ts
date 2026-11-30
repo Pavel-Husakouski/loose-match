@@ -7,6 +7,7 @@ import {
   __stringify,
   __typeOf,
   __valid,
+  formatIssues,
   AtLeastTwoItems,
   FunctionRule,
   Infer,
@@ -71,7 +72,7 @@ function __props<T extends ObjectRule<any> = ObjectRule<any>>(value: unknown, sc
     const [succeed, message] = rule(value);
 
     if (!succeed) {
-      return __invalid(`[${property}] ${message}`);
+      return __invalid(`[${property}] ${formatIssues(message)}`);
     }
   }
 
@@ -106,7 +107,7 @@ function __elements(value: Array<any>, rules: FunctionRule<any>[]) {
     const [succeed, message] = rules[i](v);
 
     if (!succeed) {
-      return __invalid(`[${i}] ${message}`);
+      return __invalid(`[${i}] ${formatIssues(message)}`);
     }
   }
 
@@ -171,7 +172,7 @@ export function arrayOf<T>(schema: Narrow<T>, options?: { length: number }): Fun
       const [succeed, message] = fnRule(v);
 
       if (!succeed) {
-        return __invalid(`[${i}] ${message}`);
+        return __invalid(`[${i}] ${formatIssues(message)}`);
       }
     }
 
@@ -196,7 +197,7 @@ export function allOf<T, C extends AtLeastTwoItems<SchemaInput>>(
         const [succeed, message] = rule(value);
 
         if (!succeed) {
-          return __invalid(message);
+          return __invalid(formatIssues(message));
         }
       }
 
@@ -315,7 +316,7 @@ export function anyOf<T, C extends AtLeastTwoItems<SchemaInput>>(
 
     return function __some(value: Infer<ItemsOf<T>>) {
       for (const rule of rules) {
-        const [succeed, message] = rule(value);
+        const [succeed] = rule(value);
 
         if (succeed) {
           return __valid;

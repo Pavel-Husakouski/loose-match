@@ -3,9 +3,27 @@
  */
 export type Valid<T> = readonly [true];
 /**
+ * The code of an issue
+ */
+export type IssueCode =
+  | 'invalid' | 'type' | 'literal' | 'regex' | 'arity' | 'union' | 'predicate' | 'ref';
+
+/**
+ * A structured validation issue
+ */
+export type Issue = {
+  path: PropertyKey[];
+  code: IssueCode;
+  message: string;
+  expected?: unknown;
+  actual?: unknown;
+  unionErrors?: Issue[][];
+};
+
+/**
  * An invalid result
  */
-export type Invalid<T> = readonly [false, string];
+export type Invalid<T> = readonly [false, Issue[]];
 /**
  * A validation result
  */
@@ -125,8 +143,15 @@ export type NarrowProps<T> = { [K in keyof T]: Narrow<T[K]> | T[K] };
 /**
  * @internal
  */
-export function __invalid(msg: string): ValidationResult {
-  return [false, msg];
+export function __invalid(message: string, code: IssueCode = 'invalid'): ValidationResult {
+  return [false, [{ path: [], code, message }]];
+}
+
+/**
+ * Format a list of issues into a flat message
+ */
+export function formatIssues(issues: Issue[]): string {
+  return issues.map((i) => i.message).join('; ');
 }
 
 /**

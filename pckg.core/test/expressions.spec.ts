@@ -74,7 +74,7 @@ describe('expression', () => {
 
     it('converts nullary nodes', () => {
       expect(toFunction(aString())('hello')).to.match([true]);
-      expect(toFunction(aString())(42 as any)).to.match([false, 'expected a string, got [object Number]']);
+      expect(toFunction(aString())(42 as any)).to.match([false, [{ path: [], code: 'invalid', message: 'expected a string, got [object Number]' }]]);
       expect(toFunction(aNumber())(42)).to.match([true]);
       expect(toFunction(aBoolean())(true)).to.match([true]);
       expect(toFunction(aBigInt())(3n)).to.match([true]);
@@ -85,7 +85,7 @@ describe('expression', () => {
 
     it('converts single argument nodes', () => {
       expect(toFunction(literal('9'))('9')).to.match([true]);
-      expect(toFunction(literal('9'))('8' as any)).to.match([false, 'expected String 9, got String 8']);
+      expect(toFunction(literal('9'))('8' as any)).to.match([false, [{ path: [], code: 'invalid', message: 'expected String 9, got String 8' }]]);
       expect(toFunction(re(/^hell/))('hello')).to.match([true]);
       expect(toFunction(nullable(aDate()))(null)).to.match([true]);
       expect(toFunction(nullish(aBigInt()))(undefined)).to.match([true]);
@@ -98,7 +98,7 @@ describe('expression', () => {
       expect(toFunction(oneOf(literal('9'), aNumber()))(8)).to.match([true]);
       expect(toFunction(oneOf(literal('9'), aNumber()))(true as any)).to.match([
         false,
-        'expected one of 2 rules, got 0 matches',
+        [{ path: [], code: 'invalid', message: 'expected one of 2 rules, got 0 matches' }],
       ]);
       expect(toFunction(allOf({ id: '5' }, { age: 8 }))({ id: '5', age: 8 })).to.match([true]);
       expect(toFunction(tuple([aBoolean(), aNumber()]))([true, 42])).to.match([true]);
@@ -112,7 +112,7 @@ describe('expression', () => {
       expect(toFunction(literal(when))(new Date(0))).to.match([true]);
       expect(toFunction(strictEqual(when))(new Date(0))).to.match([
         false,
-        'expected strict equals Date 1970-01-01T00:00:00.000Z, got Date 1970-01-01T00:00:00.000Z',
+        [{ path: [], code: 'invalid', message: 'expected strict equals Date 1970-01-01T00:00:00.000Z, got Date 1970-01-01T00:00:00.000Z' }],
       ]);
 
       const ref = { id: 1 } as const;
@@ -120,7 +120,7 @@ describe('expression', () => {
       expect(toFunction(strictEqual(ref))(ref)).to.match([true]);
       expect(toFunction(strictEqual(ref))({ id: 1 })).to.match([
         false,
-        'expected strict equals [object Object], got [object Object]',
+        [{ path: [], code: 'invalid', message: 'expected strict equals [object Object], got [object Object]' }],
       ]);
     });
 
@@ -130,13 +130,13 @@ describe('expression', () => {
       expect(plain(new TypeError('boom'))).to.match([true]);
       expect(plain(new RangeError('boom'))).to.match([
         false,
-        'expected instanceof TypeError got instanceof RangeError',
+        [{ path: [], code: 'invalid', message: 'expected instanceof TypeError got instanceof RangeError' }],
       ]);
 
       const withShape = toFunction(instanceOf(TypeError, { message: re(/^boom/) }));
 
       expect(withShape(new TypeError('boom!'))).to.match([true]);
-      expect(withShape(new TypeError('bang'))).to.match([false, '[message] expected /^boom/, got String bang']);
+      expect(withShape(new TypeError('bang'))).to.match([false, [{ path: [], code: 'invalid', message: '[message] expected /^boom/, got String bang' }]]);
 
       match(toString(instanceOf(TypeError, { message: re(/^boom/) }))).with(
         'instanceOf(TypeError, { message: re(/^boom/) })'
@@ -145,11 +145,11 @@ describe('expression', () => {
 
     it('aString and arrayOf carry their options through', () => {
       expect(toFunction(aString({ length: 5 }))('hello')).to.match([true]);
-      expect(toFunction(aString({ length: 5 }))('hi')).to.match([false, 'expected string of length 5, got length 2']);
+      expect(toFunction(aString({ length: 5 }))('hi')).to.match([false, [{ path: [], code: 'invalid', message: 'expected string of length 5, got length 2' }]]);
       expect(toFunction(arrayOf(aNumber(), { length: 2 }))([1, 2])).to.match([true]);
       expect(toFunction(arrayOf(aNumber(), { length: 2 }))([1])).to.match([
         false,
-        'expected array of length 2, got length 1',
+        [{ path: [], code: 'invalid', message: 'expected array of length 2, got length 1' }],
       ]);
 
       match(toString(aString({ length: 5 }))).with('aString({"length":5})');
@@ -203,8 +203,8 @@ describe('expression', () => {
       const isEven = (x: number) => x % 2 === 0;
 
       expect(toFunction(predicate(isEven))(4)).to.match([true]);
-      expect(toFunction(predicate(isEven))(5)).to.match([false, 'predicate failed for Number 5']);
-      expect(toFunction(predicate(isEven, 'must be even'))(5)).to.match([false, 'must be even']);
+      expect(toFunction(predicate(isEven))(5)).to.match([false, [{ path: [], code: 'invalid', message: 'predicate failed for Number 5' }]]);
+      expect(toFunction(predicate(isEven, 'must be even'))(5)).to.match([false, [{ path: [], code: 'invalid', message: 'must be even' }]]);
 
       match(toString(predicate(isEven, 'must be even'))).with('predicate(isEven, "must be even")');
     });
@@ -214,8 +214,8 @@ describe('expression', () => {
 
       expect(rule(new TypeError('boom'))).to.match([true]);
       expect(rule(TypeError as any)).to.match([true]); // subclass constructors are prototyped by Error too
-      expect(rule({} as any)).to.match([false, 'expected object prototyped by Error got Object']);
-      expect(rule(null as any)).to.match([false, 'expected object prototyped by Error got null']);
+      expect(rule({} as any)).to.match([false, [{ path: [], code: 'invalid', message: 'expected object prototyped by Error got Object' }]]);
+      expect(rule(null as any)).to.match([false, [{ path: [], code: 'invalid', message: 'expected object prototyped by Error got null' }]]);
     });
 
     it('objectLike accepts any non-null object, objectShape only plain objects', () => {
@@ -224,19 +224,19 @@ describe('expression', () => {
 
       expect(like({ length: 5 })).to.match([true]);
       expect(like([1, 2, 3] as any)).to.match([true]);
-      expect(shape([1, 2, 3] as any)).to.match([false, 'expected object, got [object Array]']);
-      expect(like(null as any)).to.match([false, 'expected non null value, got null']);
+      expect(shape([1, 2, 3] as any)).to.match([false, [{ path: [], code: 'invalid', message: 'expected object, got [object Array]' }]]);
+      expect(like(null as any)).to.match([false, [{ path: [], code: 'invalid', message: 'expected non null value, got null' }]]);
     });
 
     it('anyOf tolerates multiple matches, oneOf does not', () => {
       expect(toFunction(anyOf(aNumber(), literal(7)))(7)).to.match([true]);
       expect(toFunction(oneOf(aNumber(), literal(7)))(7)).to.match([
         false,
-        'expected one of 2 rules, got multiple matches at index 1',
+        [{ path: [], code: 'invalid', message: 'expected one of 2 rules, got multiple matches at index 1' }],
       ]);
       expect(toFunction(anyOf(literal('9'), aNumber()))(true as any)).to.match([
         false,
-        'expected at least one of 2 rules, got 0 matches',
+        [{ path: [], code: 'invalid', message: 'expected at least one of 2 rules, got 0 matches' }],
       ]);
     });
   });
@@ -288,9 +288,9 @@ describe('expression', () => {
     it('oneOf rejects zero and multiple matches', () => {
       const rule = toFunction(union);
 
-      expect(rule('zzz')).to.match([false, 'expected one of 9 rules, got 0 matches']);
-      expect(rule(null)).to.match([false, 'expected one of 9 rules, got multiple matches at index 7']); // nullish + nullable
-      expect(rule(undefined)).to.match([false, 'expected one of 9 rules, got multiple matches at index 6']); // optional + nullish
+      expect(rule('zzz')).to.match([false, [{ path: [], code: 'invalid', message: 'expected one of 9 rules, got 0 matches' }]]);
+      expect(rule(null)).to.match([false, [{ path: [], code: 'invalid', message: 'expected one of 9 rules, got multiple matches at index 7' }]]); // nullish + nullable
+      expect(rule(undefined)).to.match([false, [{ path: [], code: 'invalid', message: 'expected one of 9 rules, got multiple matches at index 6' }]]); // optional + nullish
     });
 
     it('allOf intersects object schemas', () => {
@@ -301,7 +301,7 @@ describe('expression', () => {
       // the call deliberately feeds a mismatching value to check the runtime rejection
       expect(rule({ id: '5', email: '', age: 8 })).to.match([
         false,
-        '[email] expected String a@gmail.com, got String ',
+        [{ path: [], code: 'invalid', message: '[email] expected String a@gmail.com, got String ' }],
       ]);
     });
   });
@@ -317,11 +317,11 @@ describe('expression', () => {
 
       // element mismatch is checked before the length check, so a short array fails on the
       // first missing element rather than on its length
-      expect(rule(['a'] as any)).to.match([false, '[1] expected String b, got undefined']);
-      expect(mainRule(['a'] as any)).to.match([false, '[1] expected String b, got undefined']);
+      expect(rule(['a'] as any)).to.match([false, [{ path: [], code: 'invalid', message: '[1] expected String b, got undefined' }]]);
+      expect(mainRule(['a'] as any)).to.match([false, [{ path: [], code: 'invalid', message: '[1] expected String b, got undefined' }]]);
 
-      expect(rule(['a', 'c'] as any)).to.match([false, '[1] expected String b, got String c']);
-      expect(mainRule(['a', 'c'] as any)).to.match([false, '[1] expected String b, got String c']);
+      expect(rule(['a', 'c'] as any)).to.match([false, [{ path: [], code: 'invalid', message: '[1] expected String b, got String c' }]]);
+      expect(mainRule(['a', 'c'] as any)).to.match([false, [{ path: [], code: 'invalid', message: '[1] expected String b, got String c' }]]);
 
       match(toString(__toExpression(schema))).with('array([exact("a"), exact("b")])');
     });
@@ -330,7 +330,7 @@ describe('expression', () => {
       const rule = toFunction(objectShape({ list: ['a', 'b'] as any }));
 
       expect(rule({ list: ['a', 'b'] })).to.match([true]);
-      expect(rule({ list: ['a'] })).to.match([false, '[list] [1] expected String b, got undefined']);
+      expect(rule({ list: ['a'] })).to.match([false, [{ path: [], code: 'invalid', message: '[list] [1] expected String b, got undefined' }]]);
     });
 
     it('converts a bare Error to instanceOf(ctor, { message, ...ownProps }), matching main exactly', () => {
@@ -346,14 +346,14 @@ describe('expression', () => {
       expect(rule(passing)).to.match([true]);
       expect(mainRule(passing)).to.match([true]);
 
-      expect(rule(wrongCtor)).to.match([false, 'expected instanceof TypeError got instanceof RangeError']);
-      expect(mainRule(wrongCtor)).to.match([false, 'expected instanceof TypeError got instanceof RangeError']);
+      expect(rule(wrongCtor)).to.match([false, [{ path: [], code: 'invalid', message: 'expected instanceof TypeError got instanceof RangeError' }]]);
+      expect(mainRule(wrongCtor)).to.match([false, [{ path: [], code: 'invalid', message: 'expected instanceof TypeError got instanceof RangeError' }]]);
 
-      expect(rule(wrongMessage)).to.match([false, '[message] expected String boom, got String nope']);
-      expect(mainRule(wrongMessage)).to.match([false, '[message] expected String boom, got String nope']);
+      expect(rule(wrongMessage)).to.match([false, [{ path: [], code: 'invalid', message: '[message] expected String boom, got String nope' }]]);
+      expect(mainRule(wrongMessage)).to.match([false, [{ path: [], code: 'invalid', message: '[message] expected String boom, got String nope' }]]);
 
-      expect(rule(missingProp as any)).to.match([false, '[code] expected String E1, got undefined']);
-      expect(mainRule(missingProp as any)).to.match([false, '[code] expected String E1, got undefined']);
+      expect(rule(missingProp as any)).to.match([false, [{ path: [], code: 'invalid', message: '[code] expected String E1, got undefined' }]]);
+      expect(mainRule(missingProp as any)).to.match([false, [{ path: [], code: 'invalid', message: '[code] expected String E1, got undefined' }]]);
 
       match(toString(__toExpression(schema))).with(
         'instanceOf(TypeError, { message: exact("boom"), code: exact("E1") })'
@@ -361,7 +361,7 @@ describe('expression', () => {
     });
 
     it('rejects bare functions explicitly instead of falling through to "hell knows"', () => {
-      const bareFn = (x: number): Fn.ValidationResult => (x > 0 ? [true] : [false, 'must be positive']);
+      const bareFn = (x: number): Fn.ValidationResult => (x > 0 ? [true] : [false, [{ path: [], code: 'invalid', message: 'must be positive' }]]);
 
       expect(() => __toExpression(bareFn as any)).to.throw(
         fnInstanceOf(Error, { message: 'bare functions are not supported by expressions' })
@@ -371,7 +371,7 @@ describe('expression', () => {
       const mainRule = Fn.__toFunction(bareFn as any);
 
       expect(mainRule(5)).to.match([true]);
-      expect(mainRule(-1)).to.match([false, 'must be positive']);
+      expect(mainRule(-1)).to.match([false, [{ path: [], code: 'invalid', message: 'must be positive' }]]);
     });
 
     it('keeps the final fallback error identical to main for genuinely unclassifiable schemas', () => {
@@ -388,7 +388,7 @@ describe('expression', () => {
 
       // @ts-expect-error — a Date must be rejected; if this directive reports
       // "unused", toFunction has collapsed back to FunctionRule<any>
-      expect(smoke(new Date())).to.match([false, 'expected one of 2 rules, got 0 matches']);
+      expect(smoke(new Date())).to.match([false, [{ path: [], code: 'invalid', message: 'expected one of 2 rules, got 0 matches' }]]);
     });
   });
 });

@@ -10,7 +10,7 @@ describe('expect', () => {
 
     try {
       match([true]).with(
-        [false, 'failed expectation'],
+        [false, [{ path: [], code: 'invalid', message: 'failed expectation' }]],
         ({ message, actual, schema }) => new AssertionError(message, actual, schema)
       );
     } catch (e) {
@@ -21,7 +21,7 @@ describe('expect', () => {
       instanceOf(AssertionError, {
         message: '[0] expected Boolean false, got Boolean true',
         actual: [true],
-        expected: [false, 'failed expectation'],
+        expected: [false, [{ path: [], code: 'invalid', message: 'failed expectation' }]],
       })
     );
   });

@@ -8,8 +8,8 @@ describe('object', () => {
     });
 
     expect(validate(schema, { test: null })).to.match([true]);
-    expect(validate(schema, { test: undefined })).to.match([false, '[test] expected null, got undefined']);
-    expect(validate(schema, {})).to.match([false, '[test] expected null, got undefined']);
+    expect(validate(schema, { test: undefined })).to.match([false, [{ path: [], code: 'invalid', message: '[test] expected null, got undefined' }]]);
+    expect(validate(schema, {})).to.match([false, [{ path: [], code: 'invalid', message: '[test] expected null, got undefined' }]]);
   });
 
   it('objectShape with undefined property', () => {
@@ -19,7 +19,7 @@ describe('object', () => {
 
     expect(validate(schema, {})).to.match([true]);
     expect(validate(schema, { test: undefined })).to.match([true]);
-    expect(validate(schema, { test: null })).to.match([false, '[test] expected undefined, got null']);
+    expect(validate(schema, { test: null })).to.match([false, [{ path: [], code: 'invalid', message: '[test] expected undefined, got null' }]]);
   });
 
   it('objectShape validation with null input', () => {
@@ -27,7 +27,7 @@ describe('object', () => {
       test: 'a test',
     });
 
-    expect(validate(schema, null)).to.match([false, 'expected object, got null']);
+    expect(validate(schema, null)).to.match([false, [{ path: [], code: 'invalid', message: 'expected object, got null' }]]);
   });
 
   it('objectShape validation with non-object input', () => {
@@ -35,10 +35,10 @@ describe('object', () => {
       test: 'value',
     });
 
-    expect(validate(schema, 'string')).to.match([false, 'expected object, got String string']);
-    expect(validate(schema, 123)).to.match([false, 'expected object, got Number 123']);
-    expect(validate(schema, [])).to.match([false, 'expected object, got [object Array]']);
-    expect(validate(schema, undefined)).to.match([false, 'expected object, got undefined']);
+    expect(validate(schema, 'string')).to.match([false, [{ path: [], code: 'invalid', message: 'expected object, got String string' }]]);
+    expect(validate(schema, 123)).to.match([false, [{ path: [], code: 'invalid', message: 'expected object, got Number 123' }]]);
+    expect(validate(schema, [])).to.match([false, [{ path: [], code: 'invalid', message: 'expected object, got [object Array]' }]]);
+    expect(validate(schema, undefined)).to.match([false, [{ path: [], code: 'invalid', message: 'expected object, got undefined' }]]);
   });
 
   it('objectShape with literal string validation', () => {
@@ -47,8 +47,8 @@ describe('object', () => {
     });
 
     expect(validate(schema, { test: 'test' })).to.match([true]);
-    expect(validate(schema, { test: 5 })).to.match([false, `[test] expected String test, got Number 5`]);
-    expect(validate(schema, { test: 'wrong' })).to.match([false, `[test] expected String test, got String wrong`]);
+    expect(validate(schema, { test: 5 })).to.match([false, [{ path: [], code: 'invalid', message: `[test] expected String test, got Number 5` }]]);
+    expect(validate(schema, { test: 'wrong' })).to.match([false, [{ path: [], code: 'invalid', message: `[test] expected String test, got String wrong` }]]);
   });
 
   it('objectShape with array property validation', () => {
@@ -59,15 +59,15 @@ describe('object', () => {
     expect(validate(schema, { test: ['test', 'another test'] })).to.match([true]);
     expect(validate(schema, { test: ['test', 'another test', 'one more test'] })).to.match([
       false,
-      `[test] expected array of 2 items, got 3`,
+      [{ path: [], code: 'invalid', message: `[test] expected array of 2 items, got 3` }],
     ]);
     expect(validate(schema, { test: ['test', 'wrong'] })).to.match([
       false,
-      `[test] [1] expected String another test, got String wrong`,
+      [{ path: [], code: 'invalid', message: `[test] [1] expected String another test, got String wrong` }],
     ]);
     expect(validate(schema, { test: ['test'] })).to.match([
       false,
-      `[test] [1] expected String another test, got undefined`,
+      [{ path: [], code: 'invalid', message: `[test] [1] expected String another test, got undefined` }],
     ]);
   });
 
@@ -81,15 +81,15 @@ describe('object', () => {
     expect(validate(schema, { id: 9, name: 'John', active: true })).to.match([true]);
     expect(validate(schema, { id: 10, name: 'John', active: true })).to.match([
       false,
-      '[id] expected Number 9, got Number 10',
+      [{ path: [], code: 'invalid', message: '[id] expected Number 9, got Number 10' }],
     ]);
     expect(validate(schema, { id: 9, name: 'Jane', active: true })).to.match([
       false,
-      '[name] expected String John, got String Jane',
+      [{ path: [], code: 'invalid', message: '[name] expected String John, got String Jane' }],
     ]);
     expect(validate(schema, { id: 9, name: 'John', active: false })).to.match([
       false,
-      '[active] expected Boolean true, got Boolean false',
+      [{ path: [], code: 'invalid', message: '[active] expected Boolean true, got Boolean false' }],
     ]);
   });
 
@@ -99,10 +99,10 @@ describe('object', () => {
       alsoRequired: 42,
     });
 
-    expect(validate(schema, {})).to.match([false, '[required] expected String value, got undefined']);
+    expect(validate(schema, {})).to.match([false, [{ path: [], code: 'invalid', message: '[required] expected String value, got undefined' }]]);
     expect(validate(schema, { required: 'value' })).to.match([
       false,
-      '[alsoRequired] expected Number 42, got undefined',
+      [{ path: [], code: 'invalid', message: '[alsoRequired] expected Number 42, got undefined' }],
     ]);
   });
 
@@ -125,7 +125,7 @@ describe('object', () => {
     expect(validate(schema, { id: 9, title: 3, items: [1, 2, 3, '4'] })).to.match([true]);
     expect(validate(schema, { id: 9, title: undefined, items: [1, 2, 3, '4'] })).to.match([
       false,
-      '[title] expected Number 3, got undefined',
+      [{ path: [], code: 'invalid', message: '[title] expected Number 3, got undefined' }],
     ]);
   });
 
@@ -139,7 +139,7 @@ describe('object', () => {
     expect(validate(schema, { id: 9, title: ['valid', 'strings'], items: [1, 2, 3, '4'] })).to.match([true]);
     expect(validate(schema, { id: 9, title: ['3', new Date()], items: [1, 2, 3, '4'] })).to.match([
       false,
-      '[title] [1] expected a string, got [object Date]',
+      [{ path: [], code: 'invalid', message: '[title] [1] expected a string, got [object Date]' }],
     ]);
   });
 
@@ -165,6 +165,6 @@ describe('object', () => {
         user: { name: 'Jane', age: 30 },
         metadata: { version: 1 },
       })
-    ).to.match([false, '[user] [name] expected String John, got String Jane']);
+    ).to.match([false, [{ path: [], code: 'invalid', message: '[user] [name] expected String John, got String Jane' }]]);
   });
 });

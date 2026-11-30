@@ -14,7 +14,10 @@ export function expect(actual: unknown) {
         },
 
         false(msg?: string) {
-          match(actual).with([false, msg || aString()], fnAssertionException);
+          match(actual).with(
+            [false, [{ path: [], code: 'invalid', message: msg || aString() }]],
+            fnAssertionException
+          );
         },
       },
       throw(expected?: SchemaRule<any>) {

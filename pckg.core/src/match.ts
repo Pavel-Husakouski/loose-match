@@ -1,5 +1,5 @@
 import { __toFunction } from './combinators.js';
-import { Infer, SchemaRule, ValidationResult } from './types.js';
+import { formatIssues, Infer, SchemaRule, ValidationResult } from './types.js';
 
 /**
  * An assertion function
@@ -8,12 +8,13 @@ export function match(actual: unknown) {
   return {
     with(schema: SchemaRule<any>, fn?: (arg: any) => any) {
       const rule = __toFunction(schema);
-      const [succeed, message] = rule(actual);
+      const [succeed, issues] = rule(actual);
 
       if (succeed) {
         return;
       }
 
+      const message = formatIssues(issues);
       const exception = fn ? fn({ message, actual, schema }) : null;
 
       throw exception || new AssertionError(message, actual, message);

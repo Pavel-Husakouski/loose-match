@@ -17,6 +17,6 @@ describe('nullish', () => {
   });
 
   it('invalid value', () => {
-    expect(validate(schema, 123)).to.match([false, 'expected string, got [object Number]']);
+    expect(validate(schema, 123)).to.match([false, [{ path: [], code: 'invalid', message: 'expected string, got [object Number]' }]]);
   });
 });
