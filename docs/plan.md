@@ -138,7 +138,7 @@ with coverage), and is merged into the feature branch only after acceptance. Sta
   - Depends on tasks 2, 4, 5.
   - DoD: specs assert exact diff output for representative mismatches.
 
-- [ ] **7. Expose issues through `match`/`validate`/`AssertionError`**
+- [x] **7. Expose issues through `match`/`validate`/`AssertionError`**
   - `validate` returns `[true] | [false, Issue[]]`.
   - `match(...).with(...)` throws `AssertionError` carrying `issues`, `actual`, and the expected tree;
     `message` is the diff (when available) else `formatIssues`.
