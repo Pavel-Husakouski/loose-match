@@ -9,6 +9,7 @@ import {
   __typeOf,
   AtLeastTwoItems,
   FunctionRule,
+  Issue,
   ItemsOf,
   LiteralRule,
   LiteralTypes,
@@ -16,6 +17,7 @@ import {
   NarrowProps,
   PredicateRule,
   SchemaInput,
+  serialize,
 } from './types.js';
 
 export interface ExpressionVisitor<X> {
@@ -993,4 +995,56 @@ const ExpectedRenderer = new (class implements ExpressionVisitor<unknown> {
 
 export function expectedOf<T extends SchemaRule<any>>(schema: T): unknown {
   return __toExpression(schema).accept(ExpectedRenderer);
+}
+
+function at(tree: unknown, path: PropertyKey[], templateArray = false): unknown {
+  let current: unknown = tree;
+  for (const segment of path) {
+    if (current == null || typeof current !== 'object') return undefined;
+    // An arrayOf descriptor is materialized as a single-element array; treat it as a
+    // template when an issue points past its only slot.
+    if (
+      templateArray &&
+      Array.isArray(current) &&
+      typeof segment === 'number' &&
+      segment >= current.length &&
+      current.length === 1
+    ) {
+      current = current[0];
+      continue;
+    }
+    current = (current as Record<PropertyKey, unknown>)[segment];
+  }
+  return current;
+}
+
+function formatPath(path: PropertyKey[]): string {
+  return path.reduce<string>((acc, segment) => {
+    if (typeof segment === 'number') return `${acc}[${segment}]`;
+    return acc ? `${acc}.${String(segment)}` : String(segment);
+  }, '');
+}
+
+function render(value: unknown): string {
+  if (value === undefined) return 'undefined';
+  if (typeof value === 'string') return value;
+  return JSON.stringify(value) ?? 'undefined';
+}
+
+export function diffOf(schema: SchemaRule<any>, actual: unknown, issues: Issue[]): string {
+  const expected = serialize(expectedOf(schema));
+  const actualTree = serialize(actual);
+
+  return issues
+    .map((issue) => {
+      const exp = at(expected, issue.path, true);
+      const act = at(actualTree, issue.path);
+      const path = formatPath(issue.path);
+      const lines: string[] = [];
+      if (path) lines.push(path);
+      lines.push(`- expected: ${render(exp)}`);
+      lines.push(`+ actual: ${render(act)}`);
+      return lines.join('\n');
+    })
+    .join('\n\n');
 }
