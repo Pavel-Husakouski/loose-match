@@ -474,7 +474,7 @@ export function arrayOf<T>(rule: Narrow<T>, options?: { length: number }): Expre
   return new __arrayOf<Infer<T>[]>(options == null ? [rule] : [rule, options]);
 }
 
-function __isExpression(value: any): value is ExpressionRule<any> {
+export function __isExpression(value: any): value is ExpressionRule<any> {
   return value instanceof __Exp;
 }
 

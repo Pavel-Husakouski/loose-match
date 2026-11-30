@@ -1,5 +1,5 @@
 import { __toFunction } from './combinators.js';
-import { diffOf, expectedOf, toFunction } from './expressions.js';
+import { __isExpression, diffOf, expectedOf, toFunction } from './expressions.js';
 import { formatIssues, Infer, Issue, SchemaRule, ValidationResult } from './types.js';
 
 /**
@@ -7,7 +7,7 @@ import { formatIssues, Infer, Issue, SchemaRule, ValidationResult } from './type
  * the function backend; everything else uses the plain combinator resolution.
  */
 function ruleOf(schema: SchemaRule<any>) {
-  if (schema != null && typeof schema === 'object' && typeof (schema as any).accept === 'function') {
+  if (__isExpression(schema)) {
     return toFunction(schema as any);
   }
 
@@ -70,7 +70,7 @@ export class AssertionError extends Error {
  * @returns The validation result
  */
 export function validate<T extends SchemaRule<any>>(schema: T, value: unknown): ValidationResult<Infer<T>> {
-  const rule = __toFunction(schema);
+  const rule = ruleOf(schema);
 
   return rule(value as any);
 }
