@@ -151,7 +151,7 @@ with coverage), and is merged into the feature branch only after acceptance. Sta
     breaking existing import sites.
   - DoD: `match(x).with(someExpression)` and `validate(expr, x)` work; existing `Fn.*` imports still compile.
 
-- [ ] **9. Conformance + drift guard**
+- [x] **9. Conformance + drift guard**
   - Conformance spec: for every rule, `expression → toFunction` ≡ direct factory, same issues.
   - Drift guard: type-level check that `keyof ExpressionVisitor` covers every exported factory.
   - DoD: conformance spec green; drift guard compiles and fails when a rule is added but not the visitor.
