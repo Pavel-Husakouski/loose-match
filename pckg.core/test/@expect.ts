@@ -1,4 +1,4 @@
-import { __toFunction, AssertionError, aString, Invalid, instanceOf, match, SchemaRule, Valid } from '../src';
+import { __toFunction, AssertionError, Invalid, instanceOf, match, SchemaRule, Valid } from '../src';
 
 const fnAssertionException = ({ message, actual, schema }: any) => new AssertionError(message, actual, schema);
 
@@ -11,13 +11,6 @@ export function expect(actual: unknown) {
       be: {
         true() {
           match(actual).with([true], fnAssertionException);
-        },
-
-        false(msg?: string) {
-          match(actual).with(
-            [false, [{ path: [], code: 'invalid', message: msg || aString() }]],
-            fnAssertionException
-          );
         },
       },
       throw(expected?: SchemaRule<any>) {
