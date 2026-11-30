@@ -668,3 +668,167 @@ const FunctionRenderer = new (class implements ExpressionVisitor<FunctionRule<an
 export function toFunction<T>(expression: ExpressionRule<T>): FunctionRule<T> {
   return expression.accept(FunctionRenderer);
 }
+
+type Rendered = Built<string>;
+
+const ExpressionRenderer = new (class implements ExpressionVisitor<string> {
+  literal<T>(value: T): Rendered {
+    return `exact(${JSON.stringify(value)})`;
+  }
+
+  anything(): Rendered {
+    return 'anything()';
+  }
+
+  aBoolean(): Rendered {
+    return 'aBoolean()';
+  }
+
+  aBigInt(): Built<string> {
+    return 'aBigInt()';
+  }
+
+  aNumber(): Rendered {
+    return 'aNumber()';
+  }
+
+  aString(options?: { length: number }): Rendered {
+    return options == null ? 'aString()' : `aString(${JSON.stringify(options)})`;
+  }
+
+  aDate(): Rendered {
+    return 'aDate()';
+  }
+
+  nullable(schema: SchemaRule<any>): Rendered {
+    const expression = __toExpression(schema);
+
+    return `nullable(${expression.accept(this)})`;
+  }
+
+  nullish(schema: SchemaRule<any>): Rendered {
+    const expression = __toExpression(schema);
+
+    return `nullish(${expression.accept(this)})`;
+  }
+
+  optional(schema: SchemaRule<any>): Rendered {
+    const expression = __toExpression(schema);
+
+    return `optional(${expression.accept(this)})`;
+  }
+
+  oneOf(schema: SchemaRule<any>[]): Rendered {
+    const args = schema.map((item) => {
+      const expression = __toExpression(item);
+
+      return expression.accept(this);
+    });
+
+    return `oneOf(${args.join(', ')})`;
+  }
+
+  allOf(schema: SchemaRule<any>[]): Rendered {
+    const args = schema.map((item) => {
+      const expression = __toExpression(item);
+
+      return expression.accept(this);
+    });
+
+    return `allOf(${args.join(', ')})`;
+  }
+
+  anyOf(schema: SchemaRule<any>[]): Rendered {
+    const args = schema.map((item) => {
+      const expression = __toExpression(item);
+
+      return expression.accept(this);
+    });
+
+    return `anyOf(${args.join(', ')})`;
+  }
+
+  re(rule: RegExp): Rendered {
+    return `re(${rule.toString()})`;
+  }
+
+  strictEqual(value: unknown): Rendered {
+    return `strictEqual(${JSON.stringify(value)})`;
+  }
+
+  instanceOf(ctor: abstract new (...args: any[]) => any, extraRule?: ObjectRule<any>): Rendered {
+    if (!extraRule) {
+      return `instanceOf(${ctor.name})`;
+    }
+
+    const entries = Object.entries(extraRule).map(([key, value]) => {
+      const expression = __toExpression(value);
+
+      return `${key}: ${expression.accept(this)}`;
+    });
+
+    return `instanceOf(${ctor.name}, { ${entries.join(', ')} })`;
+  }
+
+  isPrototypedBy(ctor: abstract new (...args: any[]) => any): Rendered {
+    return `isPrototypedBy(${ctor.name})`;
+  }
+
+  predicate(fn: PredicateRule<any>, message?: string): Rendered {
+    const name = fn.name || '<anonymous>';
+
+    return message == null ? `predicate(${name})` : `predicate(${name}, ${JSON.stringify(message)})`;
+  }
+
+  objectShape(schema: ObjectRule<any>): Rendered {
+    const entries = Object.entries(schema).map(([key, value]) => {
+      const expression = __toExpression(value);
+
+      return `${key}: ${expression.accept(this)}`;
+    });
+
+    return `objectShape({ ${entries.join(', ')} })`;
+  }
+
+  objectLike(schema: ObjectRule<any>): Rendered {
+    const entries = Object.entries(schema).map(([key, value]) => {
+      const expression = __toExpression(value);
+
+      return `${key}: ${expression.accept(this)}`;
+    });
+
+    return `objectLike({ ${entries.join(', ')} })`;
+  }
+
+  tuple(schema: SchemaRule<any>[]): Rendered {
+    const items = schema.map((item) => {
+      const expression = __toExpression(item);
+
+      return expression.accept(this);
+    });
+
+    return `tuple([${items.join(', ')}])`;
+  }
+
+  array(schema: SchemaRule<any>[]): Rendered {
+    const items = schema.map((item) => {
+      const expression = __toExpression(item);
+
+      return expression.accept(this);
+    });
+
+    return `array([${items.join(', ')}])`;
+  }
+
+  arrayOf(schema: SchemaRule<any>, options?: { length: number }): Rendered {
+    const expression = __toExpression(schema);
+
+    return options == null
+      ? `arrayOf(${expression.accept(this)})`
+      : `arrayOf(${expression.accept(this)}, ${JSON.stringify(options)})`;
+  }
+})();
+
+export function toString(expression: ExpressionRule<any>): string {
+  return expression.accept(ExpressionRenderer);
+}
