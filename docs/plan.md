@@ -100,7 +100,7 @@ Each task is one sub-agent's unit of work, done in TDD style (tests first, then 
 with coverage), and is merged into the feature branch only after acceptance. Status: `[ ]` pending,
 `[x]` done.
 
-- [ ] **1. Make `expressions` a first-class module**
+- [x] **1. Make `expressions` a first-class module**
   - Move `ExpressionRenderer`/`toString` out of `expressions.spec.ts` into `src/expressions.ts`
     and export `toString`.
   - Keep `src/index.ts` exporting `* as expressions`.
