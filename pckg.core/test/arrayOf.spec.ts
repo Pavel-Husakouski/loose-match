@@ -7,38 +7,38 @@ describe('arrayOf', () => {
     const schema = arrayOf(null);
 
     expect(validate(schema, [null])).to.match([true]);
-    expect(validate(schema, [undefined])).to.match([false, `[0] expected null, got undefined`]);
-    expect(validate(schema, null)).to.match([false, `expected array, got [object Null]`]);
+    expect(validate(schema, [undefined])).to.match([false, [{ path: [0], code: 'literal', message: `expected null, got undefined` }]]);
+    expect(validate(schema, null)).to.match([false, [{ path: [], code: 'type', message: `expected array, got [object Null]` }]]);
   });
 
   it('arrayOf of length', () => {
     const schema = arrayOf(aNumber(), { length: 3 });
 
     expect(validate(schema, [1, 2, 3])).to.match([true]);
-    expect(validate(schema, [1, 2])).to.match([false, `expected array of length 3, got length 2`]);
-    expect(validate(schema, [1, 2, 3, 4])).to.match([false, `expected array of length 3, got length 4`]);
-    expect(validate(schema, [])).to.match([false, `expected array of length 3, got length 0`]);
-    expect(validate(schema, 'not an array')).to.match([false, `expected array, got [object String]`]);
+    expect(validate(schema, [1, 2])).to.match([false, [{ path: [], code: 'arity', message: `expected array of length 3, got length 2` }]]);
+    expect(validate(schema, [1, 2, 3, 4])).to.match([false, [{ path: [], code: 'arity', message: `expected array of length 3, got length 4` }]]);
+    expect(validate(schema, [])).to.match([false, [{ path: [], code: 'arity', message: `expected array of length 3, got length 0` }]]);
+    expect(validate(schema, 'not an array')).to.match([false, [{ path: [], code: 'type', message: `expected array, got [object String]` }]]);
   });
 
   it('arrayOf with string literal', () => {
     const schema = arrayOf(literal('test'));
 
     expect(validate(schema, ['test'])).to.match([true]);
-    expect(validate(schema, [5])).to.match([false, `[0] expected String test, got Number 5`]);
+    expect(validate(schema, [5])).to.match([false, [{ path: [0], code: 'literal', message: `expected String test, got Number 5` }]]);
   });
 
   it('arrayOf with direct string', () => {
     const schema = arrayOf('test');
 
-    expect(validate(schema, [5])).to.match([false, `[0] expected String test, got Number 5`]);
+    expect(validate(schema, [5])).to.match([false, [{ path: [0], code: 'literal', message: `expected String test, got Number 5` }]]);
   });
 
   it('arrayOf with nested arrays', () => {
     const schema = arrayOf(arrayOf(aString()));
 
     expect(validate(schema, [['1'], ['2'], ['3']])).to.match([true]);
-    expect(validate(schema, [[1, 2, 3]])).to.match([false, `[0] [0] expected a string, got [object Number]`]);
+    expect(validate(schema, [[1, 2, 3]])).to.match([false, [{ path: [0, 0], code: 'type', message: `expected a string, got [object Number]` }]]);
   });
 
   it('objectLike with length property (array-like objects)', () => {
@@ -48,10 +48,10 @@ describe('arrayOf', () => {
     expect(validate(schema, ['1', '2'])).to.match([true]);
     expect(validate(schema, 'xe')).to.match([true]);
     expect(validate(schema, { length: 2 })).to.match([true]);
-    expect(validate(schema, [])).to.match([false, '[length] expected Number 2, got Number 0']);
-    expect(validate(schema, null)).to.match([false, 'expected non null value, got null']);
-    expect(validate(schema, { length: 4 })).to.match([false, '[length] expected Number 2, got Number 4']);
-    expect(validate(schema, {})).to.match([false, '[length] expected Number 2, got undefined']);
+    expect(validate(schema, [])).to.match([false, [{ path: ['length'], code: 'literal', message: 'expected Number 2, got Number 0' }]]);
+    expect(validate(schema, null)).to.match([false, [{ path: [], code: 'type', message: 'expected non null value, got null' }]]);
+    expect(validate(schema, { length: 4 })).to.match([false, [{ path: ['length'], code: 'literal', message: 'expected Number 2, got Number 4' }]]);
+    expect(validate(schema, {})).to.match([false, [{ path: ['length'], code: 'literal', message: 'expected Number 2, got undefined' }]]);
   });
 
   it('arrayOf with anything rule', () => {
@@ -60,7 +60,7 @@ describe('arrayOf', () => {
     expect(validate(schema, ['1', '2'])).to.match([true]);
     expect(validate(schema, [null, undefined])).to.match([true]);
     expect(validate(schema, [])).to.match([true]);
-    expect(validate(schema, 'xe')).to.match([false, 'expected array, got [object String]']);
+    expect(validate(schema, 'xe')).to.match([false, [{ path: [], code: 'type', message: 'expected array, got [object String]' }]]);
   });
 
   it('arrayOf with empty and multiple element arrays', () => {
@@ -74,21 +74,21 @@ describe('arrayOf', () => {
     const schema = arrayOf(42);
 
     expect(validate(schema, [42, 42, 42])).to.match([true]);
-    expect(validate(schema, [42, 43, 42])).to.match([false, '[1] expected Number 42, got Number 43']);
+    expect(validate(schema, [42, 43, 42])).to.match([false, [{ path: [1], code: 'literal', message: 'expected Number 42, got Number 43' }]]);
   });
 
   it('arrayOf with undefined values', () => {
     const schema = arrayOf(undefined);
 
     expect(validate(schema, [undefined, undefined])).to.match([true]);
-    expect(validate(schema, [undefined, null])).to.match([false, '[1] expected undefined, got null']);
+    expect(validate(schema, [undefined, null])).to.match([false, [{ path: [1], code: 'literal', message: 'expected undefined, got null' }]]);
   });
 
   it('arrayOf with predicate rule', () => {
     const schema = arrayOf(predicate((x: number) => typeof x === 'number' && x > 0));
 
     expect(validate(schema, [1, 2, 3, 4, 5])).to.match([true]);
-    expect(validate(schema, [1, 2, 3, 4, 5, 'test'])).to.match([false, '[5] predicate failed for String test']);
+    expect(validate(schema, [1, 2, 3, 4, 5, 'test'])).to.match([false, [{ path: [5], code: 'predicate', message: 'predicate failed for String test' }]]);
   });
 
   it('arrayOf with object shapes', () => {
@@ -105,14 +105,14 @@ describe('arrayOf', () => {
         { name: 'John', age: 30 },
         { name: 'Jane', age: 30 },
       ])
-    ).to.match([false, '[1] [name] expected String John, got String Jane']);
+    ).to.match([false, [{ path: [1, 'name'], code: 'literal', message: 'expected String John, got String Jane' }]]);
   });
 
   it('arrayOf with nested arrays (3D array)', () => {
     const schema = arrayOf(arrayOf(arrayOf('x')));
 
     expect(validate(schema, [[['x', 'x']], [['x']]])).to.match([true]);
-    expect(validate(schema, [[['x', 'y']], [['x']]])).to.match([false, '[0] [0] [1] expected String x, got String y']);
+    expect(validate(schema, [[['x', 'y']], [['x']]])).to.match([false, [{ path: [0, 0, 1], code: 'literal', message: 'expected String x, got String y' }]]);
   });
 
   it('arrayOf error reporting with large arrays', () => {
@@ -120,7 +120,7 @@ describe('arrayOf', () => {
     const testArray = new Array(100).fill('correct');
     testArray[99] = 'wrong';
 
-    expect(validate(schema, testArray)).to.match([false, '[99] expected String correct, got String wrong']);
+    expect(validate(schema, testArray)).to.match([false, [{ path: [99], code: 'literal', message: 'expected String correct, got String wrong' }]]);
   });
 
   it('arrayOf with complex nested structure', () => {
@@ -141,7 +141,7 @@ describe('arrayOf', () => {
     expect(validate(schema, validData)).to.match([true]);
     expect(validate(schema, invalidData)).to.match([
       false,
-      '[0] [data] [1] [value] expected String test, got String wrong',
+      [{ path: [0, 'data', 1, 'value'], code: 'literal', message: 'expected String test, got String wrong' }],
     ]);
   });
 
@@ -152,18 +152,18 @@ describe('arrayOf', () => {
     expect(validate(schema, [testSymbol, testSymbol])).to.match([true]);
     expect(validate(schema, [testSymbol, Symbol('other')])).to.match([
       false,
-      '[1] expected Symbol Symbol(test), got Symbol Symbol(other)',
+      [{ path: [1], code: 'literal', message: 'expected Symbol Symbol(test), got Symbol Symbol(other)' }],
     ]);
   });
 
   it('arrayOf error positioning at different indices', () => {
     const schema = arrayOf('valid');
 
-    expect(validate(schema, ['invalid'])).to.match([false, '[0] expected String valid, got String invalid']);
-    expect(validate(schema, ['valid', 'invalid'])).to.match([false, '[1] expected String valid, got String invalid']);
+    expect(validate(schema, ['invalid'])).to.match([false, [{ path: [0], code: 'literal', message: 'expected String valid, got String invalid' }]]);
+    expect(validate(schema, ['valid', 'invalid'])).to.match([false, [{ path: [1], code: 'literal', message: 'expected String valid, got String invalid' }]]);
     expect(validate(schema, ['valid', 'valid', 'invalid'])).to.match([
       false,
-      '[2] expected String valid, got String invalid',
+      [{ path: [2], code: 'literal', message: 'expected String valid, got String invalid' }],
     ]);
   });
 
@@ -183,6 +183,6 @@ describe('arrayOf', () => {
     expect(validate(schema, largeArray)).to.match([true]);
 
     largeArray[9999] = 'wrong';
-    expect(validate(schema, largeArray)).to.match([false, '[9999] expected String item, got String wrong']);
+    expect(validate(schema, largeArray)).to.match([false, [{ path: [9999], code: 'literal', message: 'expected String item, got String wrong' }]]);
   });
 });

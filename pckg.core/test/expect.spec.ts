@@ -10,7 +10,7 @@ describe('expect', () => {
 
     try {
       match([true]).with(
-        [false, 'failed expectation'],
+        [false, [{ path: [], code: 'invalid', message: 'failed expectation' }]],
         ({ message, actual, schema }) => new AssertionError(message, actual, schema)
       );
     } catch (e) {
@@ -19,9 +19,9 @@ describe('expect', () => {
 
     match(error).with(
       instanceOf(AssertionError, {
-        message: '[0] expected Boolean false, got Boolean true',
+        message: '[0]\n- expected: false\n+ actual: true',
         actual: [true],
-        expected: [false, 'failed expectation'],
+        expected: [false, [{ path: [], code: 'invalid', message: 'failed expectation' }]],
       })
     );
   });
@@ -39,7 +39,7 @@ describe('expect', () => {
       instanceOf(AssertionError, {
         message: 'expected a string, got [object Number]',
         actual: 1,
-        expected: 'expected a string, got [object Number]',
+        expected: undefined,
       })
     );
   });
@@ -56,7 +56,8 @@ describe('expect', () => {
     const assertionError = new AssertionError(
       'expected a string, got [object Number]',
       1,
-      'expected a string, got [object Number]'
+      undefined,
+      [{ path: [], code: 'type', message: 'expected a string, got [object Number]' }]
     );
 
     match(error).with(assertionError);
@@ -72,9 +73,10 @@ describe('expect', () => {
     }
 
     const assertionError = new AssertionError(
-      '[a] expected array, got [object String]',
+      'a\n- expected: ["x"]\n+ actual: x',
       { a: 'x' },
-      '[a] expected array, got [object String]'
+      { a: ['x'] },
+      [{ path: ['a'], code: 'type', message: 'expected array, got [object String]' }]
     );
 
     match(error).with(assertionError);

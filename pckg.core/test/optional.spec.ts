@@ -9,7 +9,7 @@ describe('optional', () => {
   });
 
   it('invalid value', () => {
-    expect(validate(pattern, 'passed')).to.match([false, 'expected String test, got String passed']);
+    expect(validate(pattern, 'passed')).to.match([false, [{ path: [], code: 'literal', message: 'expected String test, got String passed' }]]);
   });
 
   it('undefined value', () => {
@@ -17,6 +17,6 @@ describe('optional', () => {
   });
 
   it('null value', () => {
-    expect(validate(pattern, null)).to.match([false, 'expected String test, got null']);
+    expect(validate(pattern, null)).to.match([false, [{ path: [], code: 'literal', message: 'expected String test, got null' }]]);
   });
 });

@@ -9,6 +9,7 @@ import {
   __typeOf,
   AtLeastTwoItems,
   FunctionRule,
+  Issue,
   ItemsOf,
   LiteralRule,
   LiteralTypes,
@@ -16,6 +17,7 @@ import {
   NarrowProps,
   PredicateRule,
   SchemaInput,
+  serialize,
 } from './types.js';
 
 export interface ExpressionVisitor<X> {
@@ -472,7 +474,7 @@ export function arrayOf<T>(rule: Narrow<T>, options?: { length: number }): Expre
   return new __arrayOf<Infer<T>[]>(options == null ? [rule] : [rule, options]);
 }
 
-function __isExpression(value: any): value is ExpressionRule<any> {
+export function __isExpression(value: any): value is ExpressionRule<any> {
   return value instanceof __Exp;
 }
 
@@ -667,4 +669,382 @@ const FunctionRenderer = new (class implements ExpressionVisitor<FunctionRule<an
 
 export function toFunction<T>(expression: ExpressionRule<T>): FunctionRule<T> {
   return expression.accept(FunctionRenderer);
+}
+
+type Rendered = Built<string>;
+
+const ExpressionRenderer = new (class implements ExpressionVisitor<string> {
+  literal<T>(value: T): Rendered {
+    return `exact(${JSON.stringify(value)})`;
+  }
+
+  anything(): Rendered {
+    return 'anything()';
+  }
+
+  aBoolean(): Rendered {
+    return 'aBoolean()';
+  }
+
+  aBigInt(): Built<string> {
+    return 'aBigInt()';
+  }
+
+  aNumber(): Rendered {
+    return 'aNumber()';
+  }
+
+  aString(options?: { length: number }): Rendered {
+    return options == null ? 'aString()' : `aString(${JSON.stringify(options)})`;
+  }
+
+  aDate(): Rendered {
+    return 'aDate()';
+  }
+
+  nullable(schema: SchemaRule<any>): Rendered {
+    const expression = __toExpression(schema);
+
+    return `nullable(${expression.accept(this)})`;
+  }
+
+  nullish(schema: SchemaRule<any>): Rendered {
+    const expression = __toExpression(schema);
+
+    return `nullish(${expression.accept(this)})`;
+  }
+
+  optional(schema: SchemaRule<any>): Rendered {
+    const expression = __toExpression(schema);
+
+    return `optional(${expression.accept(this)})`;
+  }
+
+  oneOf(schema: SchemaRule<any>[]): Rendered {
+    const args = schema.map((item) => {
+      const expression = __toExpression(item);
+
+      return expression.accept(this);
+    });
+
+    return `oneOf(${args.join(', ')})`;
+  }
+
+  allOf(schema: SchemaRule<any>[]): Rendered {
+    const args = schema.map((item) => {
+      const expression = __toExpression(item);
+
+      return expression.accept(this);
+    });
+
+    return `allOf(${args.join(', ')})`;
+  }
+
+  anyOf(schema: SchemaRule<any>[]): Rendered {
+    const args = schema.map((item) => {
+      const expression = __toExpression(item);
+
+      return expression.accept(this);
+    });
+
+    return `anyOf(${args.join(', ')})`;
+  }
+
+  re(rule: RegExp): Rendered {
+    return `re(${rule.toString()})`;
+  }
+
+  strictEqual(value: unknown): Rendered {
+    return `strictEqual(${JSON.stringify(value)})`;
+  }
+
+  instanceOf(ctor: abstract new (...args: any[]) => any, extraRule?: ObjectRule<any>): Rendered {
+    if (!extraRule) {
+      return `instanceOf(${ctor.name})`;
+    }
+
+    const entries = Object.entries(extraRule).map(([key, value]) => {
+      const expression = __toExpression(value);
+
+      return `${key}: ${expression.accept(this)}`;
+    });
+
+    return `instanceOf(${ctor.name}, { ${entries.join(', ')} })`;
+  }
+
+  isPrototypedBy(ctor: abstract new (...args: any[]) => any): Rendered {
+    return `isPrototypedBy(${ctor.name})`;
+  }
+
+  predicate(fn: PredicateRule<any>, message?: string): Rendered {
+    const name = fn.name || '<anonymous>';
+
+    return message == null ? `predicate(${name})` : `predicate(${name}, ${JSON.stringify(message)})`;
+  }
+
+  objectShape(schema: ObjectRule<any>): Rendered {
+    const entries = Object.entries(schema).map(([key, value]) => {
+      const expression = __toExpression(value);
+
+      return `${key}: ${expression.accept(this)}`;
+    });
+
+    return `objectShape({ ${entries.join(', ')} })`;
+  }
+
+  objectLike(schema: ObjectRule<any>): Rendered {
+    const entries = Object.entries(schema).map(([key, value]) => {
+      const expression = __toExpression(value);
+
+      return `${key}: ${expression.accept(this)}`;
+    });
+
+    return `objectLike({ ${entries.join(', ')} })`;
+  }
+
+  tuple(schema: SchemaRule<any>[]): Rendered {
+    const items = schema.map((item) => {
+      const expression = __toExpression(item);
+
+      return expression.accept(this);
+    });
+
+    return `tuple([${items.join(', ')}])`;
+  }
+
+  array(schema: SchemaRule<any>[]): Rendered {
+    const items = schema.map((item) => {
+      const expression = __toExpression(item);
+
+      return expression.accept(this);
+    });
+
+    return `array([${items.join(', ')}])`;
+  }
+
+  arrayOf(schema: SchemaRule<any>, options?: { length: number }): Rendered {
+    const expression = __toExpression(schema);
+
+    return options == null
+      ? `arrayOf(${expression.accept(this)})`
+      : `arrayOf(${expression.accept(this)}, ${JSON.stringify(options)})`;
+  }
+})();
+
+export function toString(expression: ExpressionRule<any>): string {
+  return expression.accept(ExpressionRenderer);
+}
+
+type Expected = Built<unknown>;
+
+const ExpectedRenderer = new (class implements ExpressionVisitor<unknown> {
+  literal(value: LiteralTypes): Expected {
+    return value;
+  }
+
+  anything(): Expected {
+    return 'anything()';
+  }
+
+  aBoolean(): Expected {
+    return '<boolean>';
+  }
+
+  aBigInt(): Expected {
+    return '<bigint>';
+  }
+
+  aNumber(): Expected {
+    return '<number>';
+  }
+
+  aString(options?: { length: number }): Expected {
+    return options == null ? '<string>' : { type: 'string', length: options.length };
+  }
+
+  aDate(): Expected {
+    return '<date>';
+  }
+
+  nullable(schema: SchemaRule<any>): Expected {
+    const expression = __toExpression(schema);
+
+    return { nullable: expression.accept(this) };
+  }
+
+  nullish(schema: SchemaRule<any>): Expected {
+    const expression = __toExpression(schema);
+
+    return { nullish: expression.accept(this) };
+  }
+
+  optional(schema: SchemaRule<any>): Expected {
+    const expression = __toExpression(schema);
+
+    return { optional: expression.accept(this) };
+  }
+
+  oneOf(schema: SchemaRule<any>[]): Expected {
+    const items = schema.map((item) => {
+      const expression = __toExpression(item);
+
+      return expression.accept(this);
+    });
+
+    return { oneOf: items };
+  }
+
+  allOf(schema: SchemaRule<any>[]): Expected {
+    const items = schema.map((item) => {
+      const expression = __toExpression(item);
+
+      return expression.accept(this);
+    });
+
+    return { allOf: items };
+  }
+
+  anyOf(schema: SchemaRule<any>[]): Expected {
+    const items = schema.map((item) => {
+      const expression = __toExpression(item);
+
+      return expression.accept(this);
+    });
+
+    return { anyOf: items };
+  }
+
+  re(rule: RegExp): Expected {
+    return rule.toString();
+  }
+
+  strictEqual(value: unknown): Expected {
+    return `strictEqual(${JSON.stringify(value)})`;
+  }
+
+  instanceOf(ctor: abstract new (...args: any[]) => any, extraRule?: ObjectRule<any>): Expected {
+    if (!extraRule) {
+      return `instanceOf(${ctor.name})`;
+    }
+
+    const entries = Object.entries(extraRule).map(([key, value]) => {
+      const expression = __toExpression(value);
+
+      return `${key}: ${expression.accept(this)}`;
+    });
+
+    return `instanceOf(${ctor.name}, { ${entries.join(', ')} })`;
+  }
+
+  isPrototypedBy(ctor: abstract new (...args: any[]) => any): Expected {
+    return `isPrototypedBy(${ctor.name})`;
+  }
+
+  predicate(fn: PredicateRule<any>, message?: string): Expected {
+    const name = fn.name || '<anonymous>';
+
+    return message == null ? `predicate(${name})` : `predicate(${name}, ${JSON.stringify(message)})`;
+  }
+
+  objectShape(schema: ObjectRule<any>): Expected {
+    const entries = Object.entries(schema).map(([key, value]) => {
+      const expression = __toExpression(value);
+
+      return [key, expression.accept(this)] as const;
+    });
+
+    return Object.fromEntries(entries);
+  }
+
+  objectLike(schema: ObjectRule<any>): Expected {
+    const entries = Object.entries(schema).map(([key, value]) => {
+      const expression = __toExpression(value);
+
+      return [key, expression.accept(this)] as const;
+    });
+
+    return Object.fromEntries(entries);
+  }
+
+  tuple(schema: SchemaRule<any>[]): Expected {
+    const items = schema.map((item) => {
+      const expression = __toExpression(item);
+
+      return expression.accept(this);
+    });
+
+    return items;
+  }
+
+  array(schema: SchemaRule<any>[]): Expected {
+    const items = schema.map((item) => {
+      const expression = __toExpression(item);
+
+      return expression.accept(this);
+    });
+
+    return items;
+  }
+
+  arrayOf(schema: SchemaRule<any>, options?: { length: number }): Expected {
+    const expression = __toExpression(schema);
+
+    return [expression.accept(this)];
+  }
+})();
+
+export function expectedOf<T extends SchemaRule<any>>(schema: T): unknown {
+  return __toExpression(schema).accept(ExpectedRenderer);
+}
+
+function at(tree: unknown, path: PropertyKey[], templateArray = false): unknown {
+  let current: unknown = tree;
+  for (const segment of path) {
+    if (current == null || typeof current !== 'object') return undefined;
+    // An arrayOf descriptor is materialized as a single-element array; treat it as a
+    // template when an issue points past its only slot.
+    if (
+      templateArray &&
+      Array.isArray(current) &&
+      typeof segment === 'number' &&
+      segment >= current.length &&
+      current.length === 1
+    ) {
+      current = current[0];
+      continue;
+    }
+    current = (current as Record<PropertyKey, unknown>)[segment];
+  }
+  return current;
+}
+
+function formatPath(path: PropertyKey[]): string {
+  return path.reduce<string>((acc, segment) => {
+    if (typeof segment === 'number') return `${acc}[${segment}]`;
+    return acc ? `${acc}.${String(segment)}` : String(segment);
+  }, '');
+}
+
+function render(value: unknown): string {
+  if (value === undefined) return 'undefined';
+  if (typeof value === 'string') return value;
+  return JSON.stringify(value) ?? 'undefined';
+}
+
+export function diffOf(schema: SchemaRule<any>, actual: unknown, issues: Issue[]): string {
+  const expected = serialize(expectedOf(schema));
+  const actualTree = serialize(actual);
+
+  return issues
+    .map((issue) => {
+      const exp = at(expected, issue.path, true);
+      const act = at(actualTree, issue.path);
+      const path = formatPath(issue.path);
+      const lines: string[] = [];
+      if (path) lines.push(path);
+      lines.push(`- expected: ${render(exp)}`);
+      lines.push(`+ actual: ${render(act)}`);
+      return lines.join('\n');
+    })
+    .join('\n\n');
 }

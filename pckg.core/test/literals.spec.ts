@@ -12,13 +12,19 @@ describe('literal', () => {
   it('string, failed', () => {
     const schema = literal('test');
 
-    expect(validate(schema, 'not a test')).to.be.false('expected String test, got String not a test');
+    expect(validate(schema, 'not a test')).to.match([
+      false,
+      [{ path: [], code: 'literal', message: 'expected String test, got String not a test' }],
+    ]);
   });
 
   it('string, failed', () => {
     const schema = literal('test');
 
-    expect(validate(schema, 'not a test')).to.be.false('expected String test, got String not a test');
+    expect(validate(schema, 'not a test')).to.match([
+      false,
+      [{ path: [], code: 'literal', message: 'expected String test, got String not a test' }],
+    ]);
   });
 
   it('number', () => {
@@ -30,7 +36,10 @@ describe('literal', () => {
   it('infinity', () => {
     const schema = literal(Infinity);
 
-    expect(validate(schema, -Infinity)).to.be.false(`expected Number Infinity, got Number -Infinity`);
+    expect(validate(schema, -Infinity)).to.match([
+      false,
+      [{ path: [], code: 'literal', message: `expected Number Infinity, got Number -Infinity` }],
+    ]);
   });
 
   it('+0 and -0', () => {
@@ -42,7 +51,7 @@ describe('literal', () => {
   it('number, failed', () => {
     const schema = literal(1);
 
-    expect(validate(schema, 2)).to.match([false, `expected Number 1, got Number 2`]);
+    expect(validate(schema, 2)).to.match([false, [{ path: [], code: 'literal', message: `expected Number 1, got Number 2` }]]);
   });
 
   it('boolean', () => {
@@ -54,7 +63,7 @@ describe('literal', () => {
   it('boolean, failed', () => {
     const schema = literal(true);
 
-    expect(validate(schema, false)).to.match([false, `expected Boolean true, got Boolean false`]);
+    expect(validate(schema, false)).to.match([false, [{ path: [], code: 'literal', message: `expected Boolean true, got Boolean false` }]]);
   });
 
   it('null', () => {
@@ -72,13 +81,13 @@ describe('literal', () => {
   it('null, failed', () => {
     const schema = literal(null);
 
-    expect(validate(schema, undefined)).to.match([false, `expected null, got undefined`]);
+    expect(validate(schema, undefined)).to.match([false, [{ path: [], code: 'literal', message: `expected null, got undefined` }]]);
   });
 
   it('null, failed', () => {
     const schema = null;
 
-    expect(validate(schema, undefined)).to.match([false, `expected null, got undefined`]);
+    expect(validate(schema, undefined)).to.match([false, [{ path: [], code: 'literal', message: `expected null, got undefined` }]]);
   });
 
   it('undefined', () => {
@@ -96,13 +105,13 @@ describe('literal', () => {
   it('undefined, failed', () => {
     const schema = literal(undefined);
 
-    expect(validate(schema, null)).to.match([false, `expected undefined, got null`]);
+    expect(validate(schema, null)).to.match([false, [{ path: [], code: 'literal', message: `expected undefined, got null` }]]);
   });
 
   it('undefined, failed', () => {
     const schema = undefined;
 
-    expect(validate(schema, null)).to.match([false, `expected undefined, got null`]);
+    expect(validate(schema, null)).to.match([false, [{ path: [], code: 'literal', message: `expected undefined, got null` }]]);
   });
 
   it('date', () => {
@@ -116,7 +125,7 @@ describe('literal', () => {
 
     expect(validate(schema, new Date(1))).to.match([
       false,
-      `expected Date 1970-01-01T00:00:00.000Z, got Date 1970-01-01T00:00:00.001Z`,
+      [{ path: [], code: 'literal', message: `expected Date 1970-01-01T00:00:00.000Z, got Date 1970-01-01T00:00:00.001Z` }],
     ]);
   });
 
@@ -129,7 +138,7 @@ describe('literal', () => {
   it('a number, failed', () => {
     const schema = aNumber();
 
-    expect(validate(schema, '1')).to.match([false, `expected a number, got [object String]`]);
+    expect(validate(schema, '1')).to.match([false, [{ path: [], code: 'type', message: `expected a number, got [object String]` }]]);
   });
 
   it('string', () => {
@@ -142,14 +151,14 @@ describe('literal', () => {
     const schema = aString({ length: 4 });
 
     expect(validate(schema, 'test')).to.match([true]);
-    expect(validate(schema, '')).to.match([false, `expected string of length 4, got length 0`]);
-    expect(validate(schema, null)).to.match([false, `expected a string, got [object Null]`]);
+    expect(validate(schema, '')).to.match([false, [{ path: [], code: 'arity', message: `expected string of length 4, got length 0` }]]);
+    expect(validate(schema, null)).to.match([false, [{ path: [], code: 'type', message: `expected a string, got [object Null]` }]]);
   });
 
   it('string, failed', () => {
     const schema = aString();
 
-    expect(validate(schema, 1)).to.match([false, `expected a string, got [object Number]`]);
+    expect(validate(schema, 1)).to.match([false, [{ path: [], code: 'type', message: `expected a string, got [object Number]` }]]);
   });
 
   it('date', () => {
@@ -161,7 +170,7 @@ describe('literal', () => {
   it('date, failed', () => {
     const schema = aDate();
 
-    expect(validate(schema, 1)).to.match([false, `expected a date, got [object Number]`]);
+    expect(validate(schema, 1)).to.match([false, [{ path: [], code: 'type', message: `expected a date, got [object Number]` }]]);
   });
 
   it('boolean', () => {
@@ -173,20 +182,20 @@ describe('literal', () => {
   it('boolean, failed', () => {
     const schema = aBoolean();
 
-    expect(validate(schema, 1)).to.match([false, `expected a boolean, got [object Number]`]);
+    expect(validate(schema, 1)).to.match([false, [{ path: [], code: 'type', message: `expected a boolean, got [object Number]` }]]);
   });
 
   it('bigint', () => {
     const schema = aBigInt();
 
     expect(validate(schema, 1n)).to.match([true]);
-    expect(validate(schema, 1)).to.match([false, `expected a bigint, got [object Number]`]);
+    expect(validate(schema, 1)).to.match([false, [{ path: [], code: 'type', message: `expected a bigint, got [object Number]` }]]);
   });
 
   it('bigint, failed', () => {
     const schema = aBigInt();
 
-    expect(validate(schema, 1)).to.match([false, `expected a bigint, got [object Number]`]);
+    expect(validate(schema, 1)).to.match([false, [{ path: [], code: 'type', message: `expected a bigint, got [object Number]` }]]);
   });
 
   it('re', () => {
@@ -198,7 +207,7 @@ describe('literal', () => {
   it('re, failed', () => {
     const schema = re(/test/);
 
-    expect(validate(schema, 'to fail')).to.match([false, `expected /test/, got String to fail`]);
+    expect(validate(schema, 'to fail')).to.match([false, [{ path: [], code: 'regex', message: `expected /test/, got String to fail` }]]);
   });
 
   it('literal regexp', () => {
@@ -210,12 +219,12 @@ describe('literal', () => {
   it('literal regexp, failed', () => {
     const schema = literal(/test/);
 
-    expect(validate(schema, /test 1/)).to.match([false, 'expected RegExp /test/, got RegExp /test 1/']);
+    expect(validate(schema, /test 1/)).to.match([false, [{ path: [], code: 'literal', message: 'expected RegExp /test/, got RegExp /test 1/' }]]);
   });
 
   it('re, failed', () => {
     const schema = re(/test/);
 
-    expect(validate(schema, 5)).to.match([false, `expected string, got [object Number]`]);
+    expect(validate(schema, 5)).to.match([false, [{ path: [], code: 'type', message: `expected string, got [object Number]` }]]);
   });
 });

@@ -11,6 +11,7 @@ import {
   FunctionRule,
   Infer,
   InferIntersection,
+  Issue,
   ItemsOf,
   Narrow,
   NarrowEach,
@@ -36,7 +37,7 @@ export function objectShape<T>(rule: NarrowProps<T> & object): FunctionRule<Infe
 function __objectShape<T extends ObjectRule<any> = ObjectRule<any>>(schemaRule: T): FunctionRule<Infer<T>> {
   return function __object(value: unknown) {
     if (!__isObject(value)) {
-      return __invalid(`expected object, got ${__stringify(value)}`);
+      return __invalid(`expected object, got ${__stringify(value)}`, 'type');
     }
 
     return __props(value, schemaRule);
@@ -52,7 +53,7 @@ export function objectLike<T>(rule: NarrowProps<T> & object): FunctionRule<Infer
 
   return function __objectLike(value: Infer<T>) {
     if (value == null) {
-      return __invalid(`expected non null value, got ${__stringify(value)}`);
+      return __invalid(`expected non null value, got ${__stringify(value)}`, 'type');
     }
 
     return __props(value, rule as ObjectRule<any>);
@@ -68,10 +69,10 @@ function __props<T extends ObjectRule<any> = ObjectRule<any>>(value: unknown, sc
     }
     const rule = __toFunction(schemaRule[property]);
     const value = obj[property];
-    const [succeed, message] = rule(value);
+    const [succeed, issues] = rule(value);
 
     if (!succeed) {
-      return __invalid(`[${property}] ${message}`);
+      return [false, issues.map((issue) => ({ ...issue, path: [property, ...issue.path] }))] as const;
     }
   }
 
@@ -83,11 +84,11 @@ function __tupleExact<T extends SchemaRule<T>[]>(items: T): FunctionRule<Infer<T
 
   return function __tupleIs(value: unknown) {
     if (!Array.isArray(value)) {
-      return __invalid(`expected tuple, got ${__typeOf(value)}`);
+      return __invalid(`expected tuple, got ${__typeOf(value)}`, 'type');
     }
 
     if (value.length !== rules.length) {
-      return __invalid(`expected tuple of ${rules.length} items, got ${value.length}`);
+      return __invalid(`expected tuple of ${rules.length} items, got ${value.length}`, 'arity');
     }
 
     const result = __elements(value, rules);
@@ -103,10 +104,10 @@ function __tupleExact<T extends SchemaRule<T>[]>(items: T): FunctionRule<Infer<T
 function __elements(value: Array<any>, rules: FunctionRule<any>[]) {
   for (let i = 0; i < rules.length; i++) {
     const v = value[i];
-    const [succeed, message] = rules[i](v);
+    const [succeed, issues] = rules[i](v);
 
     if (!succeed) {
-      return __invalid(`[${i}] ${message}`);
+      return [false, issues.map((issue) => ({ ...issue, path: [i, ...issue.path] }))] as const;
     }
   }
 
@@ -118,7 +119,7 @@ function __arrayExact<T extends SchemaRule<T>[]>(items: T): FunctionRule<Infer<T
 
   return function __arrayIs(value: unknown) {
     if (!Array.isArray(value)) {
-      return __invalid(`expected array, got ${__typeOf(value)}`);
+      return __invalid(`expected array, got ${__typeOf(value)}`, 'type');
     }
 
     const result = __elements(value, rules);
@@ -128,7 +129,7 @@ function __arrayExact<T extends SchemaRule<T>[]>(items: T): FunctionRule<Infer<T
     }
 
     if (value.length !== rules.length) {
-      return __invalid(`expected array of ${rules.length} items, got ${value.length}`);
+      return __invalid(`expected array of ${rules.length} items, got ${value.length}`, 'arity');
     }
 
     return __valid;
@@ -159,19 +160,19 @@ export function arrayOf<T>(schema: Narrow<T>, options?: { length: number }): Fun
 
   return function __arrayOf(items: unknown) {
     if (!Array.isArray(items)) {
-      return __invalid(`expected array, got ${__typeOf(items)}`);
+      return __invalid(`expected array, got ${__typeOf(items)}`, 'type');
     }
 
     if (options?.length != null && items.length !== options.length) {
-      return __invalid(`expected array of length ${options.length}, got length ${items.length}`);
+      return __invalid(`expected array of length ${options.length}, got length ${items.length}`, 'arity');
     }
 
     for (let i = 0; i < items.length; i++) {
       const v = items[i];
-      const [succeed, message] = fnRule(v);
+      const [succeed, issues] = fnRule(v);
 
       if (!succeed) {
-        return __invalid(`[${i}] ${message}`);
+        return [false, issues.map((issue) => ({ ...issue, path: [i, ...issue.path] }))] as const;
       }
     }
 
@@ -193,10 +194,10 @@ export function allOf<T, C extends AtLeastTwoItems<SchemaInput>>(
 
     return function __all(value: T) {
       for (const rule of rules) {
-        const [succeed, message] = rule(value);
+        const [succeed, issues] = rule(value);
 
         if (!succeed) {
-          return __invalid(message);
+          return [false, issues] as const;
         }
       }
 
@@ -274,24 +275,29 @@ export function oneOf<T, C extends AtLeastTwoItems<SchemaInput>>(
     const rules = items.map(__toFunction);
 
     return function __oneOf(value: Infer<ItemsOf<T>>) {
+      const branchIssues: Issue[][] = [];
       let count = 0;
       let i = 0;
 
       for (const rule of rules) {
-        const [succeed] = rule(value);
+        const [succeed, issues] = rule(value);
 
         if (succeed) {
           count++;
 
           if (count > 1) {
-            return __invalid(`expected one of ${items.length} rules, got multiple matches at index ${i}`);
+            return __invalid(`expected one of ${items.length} rules, got multiple matches at index ${i}`, 'union');
           }
+        } else {
+          branchIssues.push(issues);
         }
         i++;
       }
 
       if (count === 0) {
-        return __invalid(`expected one of ${items.length} rules, got 0 matches`);
+        return __invalid(`expected one of ${items.length} rules, got 0 matches`, 'union', {
+          unionErrors: branchIssues,
+        });
       }
 
       return __valid;
@@ -314,15 +320,21 @@ export function anyOf<T, C extends AtLeastTwoItems<SchemaInput>>(
     const rules = items.map(__toFunction);
 
     return function __some(value: Infer<ItemsOf<T>>) {
+      const branchIssues: Issue[][] = [];
+
       for (const rule of rules) {
-        const [succeed, message] = rule(value);
+        const [succeed, issues] = rule(value);
 
         if (succeed) {
           return __valid;
         }
+
+        branchIssues.push(issues);
       }
 
-      return __invalid(`expected at least one of ${items.length} rules, got 0 matches`);
+      return __invalid(`expected at least one of ${items.length} rules, got 0 matches`, 'union', {
+        unionErrors: branchIssues,
+      });
     };
   }
 
@@ -352,7 +364,10 @@ export function isPrototypedBy<T>(ctor: abstract new (...args: any[]) => T): Fun
 
     const ctorOrNull = value == null ? String(value) : Object(value).constructor.name;
 
-    return __invalid(`expected object prototyped by ${ctor.name} got ${ctorOrNull}`);
+    return __invalid(`expected object prototyped by ${ctor.name} got ${ctorOrNull}`, 'type', {
+      expected: ctor.name,
+      actual: ctorOrNull,
+    });
   };
 }
 
@@ -385,7 +400,10 @@ export function instanceOf<T, S extends ObjectRule<any> = ObjectRule<any>>(
 
     const ctorOrNull = value == null ? String(value) : instance.constructor.name;
 
-    return __invalid(`expected instanceof ${ctor.name} got instanceof ${ctorOrNull}`);
+    return __invalid(`expected instanceof ${ctor.name} got instanceof ${ctorOrNull}`, 'type', {
+      expected: ctor.name,
+      actual: ctorOrNull,
+    });
   }
 
   function __instanceOfWith(value: unknown) {
@@ -400,7 +418,7 @@ export function instanceOf<T, S extends ObjectRule<any> = ObjectRule<any>>(
 
   function __objectLike(value: unknown) {
     if (value == null) {
-      return __invalid(`expected non null value, got ${__stringify(value)}`);
+      return __invalid(`expected non null value, got ${__stringify(value)}`, 'type');
     }
 
     return __props(value, extraRule as any);
@@ -424,7 +442,10 @@ export function strictEqual<T>(value: Narrow<T> | T): FunctionRule<T> {
       return __valid;
     }
 
-    return __invalid(`expected strict equals ${__stringify(value)}, got ${__stringify(o)}`);
+    return __invalid(`expected strict equals ${__stringify(value)}, got ${__stringify(o)}`, 'ref', {
+      expected: value,
+      actual: o,
+    });
   };
 }
 
@@ -468,6 +489,9 @@ export function predicate<T>(fn: PredicateRule<T>, message?: string): FunctionRu
       return __valid;
     }
 
-    return __invalid(message || `predicate failed for ${__stringify(value)}`);
+    return __invalid(message || `predicate failed for ${__stringify(value)}`, 'predicate', {
+      expected: fn.name || '<anonymous>',
+      actual: value,
+    });
   };
 }

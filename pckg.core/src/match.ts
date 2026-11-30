@@ -1,5 +1,31 @@
 import { __toFunction } from './combinators.js';
-import { Infer, SchemaRule, ValidationResult } from './types.js';
+import { __isExpression, diffOf, expectedOf, toFunction } from './expressions.js';
+import { formatIssues, Infer, Issue, SchemaRule, ValidationResult } from './types.js';
+
+/**
+ * Resolve a schema to its validation rule. Expression schemas are routed through
+ * the function backend; everything else uses the plain combinator resolution.
+ */
+function ruleOf(schema: SchemaRule<any>) {
+  if (__isExpression(schema)) {
+    return toFunction(schema as any);
+  }
+
+  return __toFunction(schema);
+}
+
+/**
+ * Resolve the failure message (diff when the schema is expression-compatible,
+ * otherwise the flat formatted issues) and the expected descriptor tree.
+ */
+function diffMessage(schema: SchemaRule<any>, actual: unknown, issues: Issue[]): { message: string; expected: unknown } {
+  try {
+    return { message: diffOf(schema, actual, issues), expected: expectedOf(schema) };
+  } catch {
+    // schema is not expression-compatible (e.g. a bare FunctionRule) — fall back
+    return { message: formatIssues(issues), expected: undefined };
+  }
+}
 
 /**
  * An assertion function
@@ -7,16 +33,17 @@ import { Infer, SchemaRule, ValidationResult } from './types.js';
 export function match(actual: unknown) {
   return {
     with(schema: SchemaRule<any>, fn?: (arg: any) => any) {
-      const rule = __toFunction(schema);
-      const [succeed, message] = rule(actual);
+      const rule = ruleOf(schema);
+      const [succeed, issues] = rule(actual);
 
       if (succeed) {
         return;
       }
 
+      const { message, expected } = diffMessage(schema, actual, issues);
       const exception = fn ? fn({ message, actual, schema }) : null;
 
-      throw exception || new AssertionError(message, actual, message);
+      throw exception || new AssertionError(message, actual, expected, issues);
     },
   };
 }
@@ -28,7 +55,8 @@ export class AssertionError extends Error {
   constructor(
     message: string,
     public actual: any,
-    public expected: any
+    public expected: any,
+    public issues?: Issue[]
   ) {
     super(message);
     this.name = 'AssertionError';
@@ -42,7 +70,7 @@ export class AssertionError extends Error {
  * @returns The validation result
  */
 export function validate<T extends SchemaRule<any>>(schema: T, value: unknown): ValidationResult<Infer<T>> {
-  const rule = __toFunction(schema);
+  const rule = ruleOf(schema);
 
   return rule(value as any);
 }
