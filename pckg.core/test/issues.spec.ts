@@ -1,0 +1,222 @@
+import { describe, it } from 'mocha';
+import {
+  anyOf,
+  array,
+  aString,
+  instanceOf,
+  literal,
+  objectShape,
+  oneOf,
+  predicate,
+  re,
+  strictEqual,
+  tuple,
+  validate,
+} from '../src';
+import { expect } from './@expect';
+
+describe('issues', () => {
+  it('threads nested object property paths', () => {
+    const schema = objectShape({ body: { username: 'admin' } });
+
+    expect(validate(schema, { body: { username: 'guest' } })).to.match([
+      false,
+      [
+        {
+          path: ['body', 'username'],
+          code: 'literal',
+          message: 'expected String admin, got String guest',
+          expected: 'admin',
+          actual: 'guest',
+        },
+      ],
+    ]);
+  });
+
+  it('threads array and tuple indices into the path', () => {
+    const tupleRule = tuple([literal('a'), literal('b')]);
+
+    expect(validate(tupleRule, ['a', 'c'])).to.match([
+      false,
+      [
+        {
+          path: [1],
+          code: 'literal',
+          message: 'expected String b, got String c',
+          expected: 'b',
+          actual: 'c',
+        },
+      ],
+    ]);
+
+    const arrayRule = array([aString()]);
+
+    expect(validate(arrayRule, [42])).to.match([
+      false,
+      [{ path: [0], code: 'type', message: 'expected a string, got [object Number]' }],
+    ]);
+  });
+
+  it('records raw expected and actual values for value-comparing rules', () => {
+    expect(validate(literal(5), 6)).to.match([
+      false,
+      [
+        {
+          path: [],
+          code: 'literal',
+          message: 'expected Number 5, got Number 6',
+          expected: 5,
+          actual: 6,
+        },
+      ],
+    ]);
+
+    const target = { id: 1 };
+    const other = { id: 2 };
+
+    expect(validate(strictEqual(target), other)).to.match([
+      false,
+      [
+        {
+          path: [],
+          code: 'ref',
+          message: 'expected strict equals [object Object], got [object Object]',
+          expected: strictEqual(target),
+          actual: strictEqual(other),
+        },
+      ],
+    ]);
+
+    const pattern = /^test/;
+
+    expect(validate(re(pattern), 'nope')).to.match([
+      false,
+      [
+        {
+          path: [],
+          code: 'regex',
+          message: 'expected /^test/, got String nope',
+          expected: strictEqual(pattern),
+          actual: 'nope',
+        },
+      ],
+    ]);
+
+    function isEven(n: number) {
+      return n % 2 === 0;
+    }
+
+    expect(validate(predicate(isEven), 3)).to.match([
+      false,
+      [
+        {
+          path: [],
+          code: 'predicate',
+          message: 'predicate failed for Number 3',
+          expected: 'isEven',
+          actual: 3,
+        },
+      ],
+    ]);
+
+    class Widget {}
+
+    expect(validate(instanceOf(Widget), {})).to.match([
+      false,
+      [
+        {
+          path: [],
+          code: 'type',
+          message: 'expected instanceof Widget got instanceof Object',
+          expected: 'Widget',
+          actual: 'Object',
+        },
+      ],
+    ]);
+  });
+
+  it('attaches one issue list per branch to oneOf union errors', () => {
+    const schema = oneOf({ kind: 'a' }, { kind: 'b' });
+
+    expect(validate(schema, { other: 1 })).to.match([
+      false,
+      [
+        {
+          path: [],
+          code: 'union',
+          message: 'expected one of 2 rules, got 0 matches',
+          unionErrors: [
+            [
+              {
+                path: ['kind'],
+                code: 'literal',
+                message: 'expected String a, got undefined',
+                expected: 'a',
+                actual: undefined,
+              },
+            ],
+            [
+              {
+                path: ['kind'],
+                code: 'literal',
+                message: 'expected String b, got undefined',
+                expected: 'b',
+                actual: undefined,
+              },
+            ],
+          ],
+        },
+      ],
+    ]);
+  });
+
+  it('attaches one issue list per branch to anyOf union errors', () => {
+    const schema = anyOf(literal(1), literal(2));
+
+    expect(validate(schema, 3)).to.match([
+      false,
+      [
+        {
+          path: [],
+          code: 'union',
+          message: 'expected at least one of 2 rules, got 0 matches',
+          unionErrors: [
+            [
+              {
+                path: [],
+                code: 'literal',
+                message: 'expected Number 1, got Number 3',
+                expected: 1,
+                actual: 3,
+              },
+            ],
+            [
+              {
+                path: [],
+                code: 'literal',
+                message: 'expected Number 2, got Number 3',
+                expected: 2,
+                actual: 3,
+              },
+            ],
+          ],
+        },
+      ],
+    ]);
+  });
+
+  it('keeps the oneOf multiple-match message and marks it as a union issue', () => {
+    const schema = oneOf(aString(), literal('x'));
+
+    expect(validate(schema, 'x')).to.match([
+      false,
+      [
+        {
+          path: [],
+          code: 'union',
+          message: 'expected one of 2 rules, got multiple matches at index 1',
+        },
+      ],
+    ]);
+  });
+});

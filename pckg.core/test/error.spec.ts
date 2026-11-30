@@ -9,9 +9,9 @@ describe('error', () => {
     expect(validate(pattern, new Error('test'))).to.match([true]);
     expect(validate(pattern, new Error('not a test'))).to.match([
       false,
-      [{ path: [], code: 'invalid', message: '[message] expected String test, got String not a test' }],
+      [{ path: ['message'], code: 'literal', message: 'expected String test, got String not a test' }],
     ]);
-    expect(validate(pattern, { message: 'test' })).to.match([false, [{ path: [], code: 'invalid', message: 'expected instanceof Error got instanceof Object' }]]);
+    expect(validate(pattern, { message: 'test' })).to.match([false, [{ path: [], code: 'type', message: 'expected instanceof Error got instanceof Object' }]]);
   });
 
   it('error instanceOf with extra properties', () => {
@@ -33,9 +33,9 @@ describe('error', () => {
     const rule = instanceOf(TypeError, { code: 'SOMETHING' });
 
     expect(validate(rule, err)).to.match([true]);
-    expect(validate(rule, new TypeError())).to.match([false, [{ path: [], code: 'invalid', message: '[code] expected String SOMETHING, got undefined' }]]);
-    expect(validate(rule, err2)).to.match([false, [{ path: [], code: 'invalid', message: '[code] expected String SOMETHING, got String SOMETHING ELSE' }]]);
-    expect(validate(rule, err3)).to.match([false, [{ path: [], code: 'invalid', message: 'expected instanceof TypeError got instanceof Error' }]]);
+    expect(validate(rule, new TypeError())).to.match([false, [{ path: ['code'], code: 'literal', message: 'expected String SOMETHING, got undefined' }]]);
+    expect(validate(rule, err2)).to.match([false, [{ path: ['code'], code: 'literal', message: 'expected String SOMETHING, got String SOMETHING ELSE' }]]);
+    expect(validate(rule, err3)).to.match([false, [{ path: [], code: 'type', message: 'expected instanceof TypeError got instanceof Error' }]]);
   });
 
   it('error property', () => {
@@ -49,7 +49,7 @@ describe('error', () => {
     expect(validate(rule, { err })).to.match([true]);
     expect(validate(rule, { err: new Error() })).to.match([
       false,
-      [{ path: [], code: 'invalid', message: '[err] [code] expected String SOMETHING, got undefined' }],
+      [{ path: ['err', 'code'], code: 'literal', message: 'expected String SOMETHING, got undefined' }],
     ]);
   });
 
@@ -71,7 +71,7 @@ describe('error', () => {
       })(),
     });
 
-    expect(x).to.match([false, [{ path: [], code: 'invalid', message: '[err] expected instanceof Error got instanceof NotAnError' }]]);
+    expect(x).to.match([false, [{ path: ['err'], code: 'type', message: 'expected instanceof Error got instanceof NotAnError' }]]);
   });
 
   it('custom error class with instanceOf', () => {
@@ -89,14 +89,14 @@ describe('error', () => {
     const customErr = new CustomError('CUSTOM_CODE', 'custom message');
 
     expect(validate(rule, customErr)).to.match([true]);
-    expect(validate(rule, new Error('test'))).to.match([false, [{ path: [], code: 'invalid', message: 'expected instanceof CustomError got instanceof Error' }]]);
+    expect(validate(rule, new Error('test'))).to.match([false, [{ path: [], code: 'type', message: 'expected instanceof CustomError got instanceof Error' }]]);
     expect(validate(rule, new TypeError('test'))).to.match([
       false,
-      [{ path: [], code: 'invalid', message: 'expected instanceof CustomError got instanceof TypeError' }],
+      [{ path: [], code: 'type', message: 'expected instanceof CustomError got instanceof TypeError' }],
     ]);
     expect(validate(rule, { message: 'test', code: 'CUSTOM_CODE' })).to.match([
       false,
-      [{ path: [], code: 'invalid', message: 'expected instanceof CustomError got instanceof Object' }],
+      [{ path: [], code: 'type', message: 'expected instanceof CustomError got instanceof Object' }],
     ]);
   });
 
@@ -118,11 +118,11 @@ describe('error', () => {
     expect(validate(rule, networkErr)).to.match([true]);
     expect(validate(rule, new NetworkError(500, 'http://example.com', 'Server error'))).to.match([
       false,
-      [{ path: [], code: 'invalid', message: '[statusCode] expected Number 404, got Number 500' }],
+      [{ path: ['statusCode'], code: 'literal', message: 'expected Number 404, got Number 500' }],
     ]);
     expect(validate(rule, new NetworkError(404, 'http://different.com', 'Not found'))).to.match([
       false,
-      [{ path: [], code: 'invalid', message: '[url] expected String http://example.com, got String http://different.com' }],
+      [{ path: ['url'], code: 'literal', message: 'expected String http://example.com, got String http://different.com' }],
     ]);
   });
 
@@ -153,7 +153,7 @@ describe('error', () => {
         error: new Error('different error'),
         details: { code: 500, cause: new TypeError('type error') },
       })
-    ).to.match([false, [{ path: [], code: 'invalid', message: '[error] [message] expected String inner error, got String different error' }]]);
+    ).to.match([false, [{ path: ['error', 'message'], code: 'literal', message: 'expected String inner error, got String different error' }]]);
   });
 
   it('error aggregation pattern with objectShape', () => {
@@ -174,7 +174,7 @@ describe('error', () => {
       validate(rule, {
         errors: [new Error('validation failed'), new Error('wrong type'), new RangeError('out of range')],
       })
-    ).to.match([false, [{ path: [], code: 'invalid', message: '[errors] [1] expected instanceof TypeError got instanceof Error' }]]);
+    ).to.match([false, [{ path: ['errors', 1], code: 'type', message: 'expected instanceof TypeError got instanceof Error' }]]);
   });
 
   it('error-like objects with objectLike', () => {
@@ -196,8 +196,8 @@ describe('error', () => {
         name: 'DifferentError',
         message: 'something went wrong',
       })
-    ).to.match([false, [{ path: [], code: 'invalid', message: '[name] expected String CustomError, got String DifferentError' }]]);
-    expect(validate(errorLikeRule, null)).to.match([false, [{ path: [], code: 'invalid', message: 'expected non null value, got null' }]]);
+    ).to.match([false, [{ path: ['name'], code: 'literal', message: 'expected String CustomError, got String DifferentError' }]]);
+    expect(validate(errorLikeRule, null)).to.match([false, [{ path: [], code: 'type', message: 'expected non null value, got null' }]]);
   });
 
   it('mixed error types with instanceOf', () => {
@@ -211,15 +211,15 @@ describe('error', () => {
 
     expect(validate(syntaxErrRule, new RangeError('wrong type'))).to.match([
       false,
-      [{ path: [], code: 'invalid', message: 'expected instanceof SyntaxError got instanceof RangeError' }],
+      [{ path: [], code: 'type', message: 'expected instanceof SyntaxError got instanceof RangeError' }],
     ]);
     expect(validate(rangeErrRule, new TypeError('wrong type'))).to.match([
       false,
-      [{ path: [], code: 'invalid', message: 'expected instanceof RangeError got instanceof TypeError' }],
+      [{ path: [], code: 'type', message: 'expected instanceof RangeError got instanceof TypeError' }],
     ]);
     expect(validate(refErrRule, new Error('wrong type'))).to.match([
       false,
-      [{ path: [], code: 'invalid', message: 'expected instanceof ReferenceError got instanceof Error' }],
+      [{ path: [], code: 'type', message: 'expected instanceof ReferenceError got instanceof Error' }],
     ]);
   });
 
@@ -239,7 +239,7 @@ describe('error', () => {
     expect(validate(rule, err)).to.match([true]);
 
     const errWithoutProps = new Error('test');
-    expect(validate(rule, errWithoutProps)).to.match([false, [{ path: [], code: 'invalid', message: '[code] expected null, got undefined' }]]);
+    expect(validate(rule, errWithoutProps)).to.match([false, [{ path: ['code'], code: 'literal', message: 'expected null, got undefined' }]]);
   });
 
   it('complex error inheritance chain', () => {
@@ -286,7 +286,7 @@ describe('error', () => {
 
     expect(validate(fieldRule, new ValidationError('email', 'test'))).to.match([
       false,
-      [{ path: [], code: 'invalid', message: 'expected instanceof FieldValidationError got instanceof ValidationError' }],
+      [{ path: [], code: 'type', message: 'expected instanceof FieldValidationError got instanceof ValidationError' }],
     ]);
   });
 
@@ -312,7 +312,7 @@ describe('error', () => {
     const errorWithoutCause = new Error('top error');
     expect(validate(rule, errorWithoutCause)).to.match([
       false,
-      [{ path: [], code: 'invalid', message: '[cause] expected instanceof Error got instanceof undefined' }],
+      [{ path: ['cause'], code: 'type', message: 'expected instanceof Error got instanceof undefined' }],
     ]);
   });
 
@@ -339,7 +339,7 @@ describe('error', () => {
 
     expect(validate(rule, wrongTimestamp)).to.match([
       false,
-      [{ path: [], code: 'invalid', message: '[timestamp] expected Date 2023-01-01T00:00:00.000Z, got Date 2023-01-02T00:00:00.000Z' }],
+      [{ path: ['timestamp'], code: 'literal', message: 'expected Date 2023-01-01T00:00:00.000Z, got Date 2023-01-02T00:00:00.000Z' }],
     ]);
   });
 
@@ -355,10 +355,10 @@ describe('error', () => {
     const errorWithWrongMessage = new Error('wrong message');
     expect(validate(rule, errorWithWrongMessage)).to.match([
       false,
-      [{ path: [], code: 'invalid', message: '[message] expected String required message, got String wrong message' }],
+      [{ path: ['message'], code: 'literal', message: 'expected String required message, got String wrong message' }],
     ]);
 
     const plainObject = { message: 'required message', stack: 'some stack' };
-    expect(validate(rule, plainObject)).to.match([false, [{ path: [], code: 'invalid', message: 'expected instanceof Error got instanceof Object' }]]);
+    expect(validate(rule, plainObject)).to.match([false, [{ path: [], code: 'type', message: 'expected instanceof Error got instanceof Object' }]]);
   });
 });

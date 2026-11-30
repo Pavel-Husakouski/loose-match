@@ -143,15 +143,30 @@ export type NarrowProps<T> = { [K in keyof T]: Narrow<T[K]> | T[K] };
 /**
  * @internal
  */
-export function __invalid(message: string, code: IssueCode = 'invalid'): ValidationResult {
-  return [false, [{ path: [], code, message }]];
+export function __invalid(
+  message: string,
+  code: IssueCode = 'invalid',
+  extra?: { expected?: unknown; actual?: unknown; unionErrors?: Issue[][] }
+): ValidationResult {
+  const issue: Issue = { path: [], code, message };
+  if (extra) {
+    if ('expected' in extra) issue.expected = extra.expected;
+    if ('actual' in extra) issue.actual = extra.actual;
+    if ('unionErrors' in extra) issue.unionErrors = extra.unionErrors;
+  }
+  return [false, [issue]];
 }
 
 /**
  * Format a list of issues into a flat message
  */
 export function formatIssues(issues: Issue[]): string {
-  return issues.map((i) => i.message).join('; ');
+  return issues
+    .map((issue) => {
+      const prefix = issue.path.map((p) => `[${String(p)}]`).join(' ');
+      return prefix ? `${prefix} ${issue.message}` : issue.message;
+    })
+    .join('; ');
 }
 
 /**

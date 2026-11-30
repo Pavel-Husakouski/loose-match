@@ -21,7 +21,7 @@ export function aString(options?: { length: number }): FunctionRule<string> {
 
     return type === '[object String]'
       ? __stringValidator(value as string, options)
-      : __invalid('expected a string, got ' + type);
+      : __invalid('expected a string, got ' + type, 'type');
   };
 }
 
@@ -34,7 +34,7 @@ function __stringValidator(value: string, options?: { length: number }) {
     return __valid;
   }
 
-  return __invalid(`expected string of length ${options.length}, got length ${value.length}`);
+  return __invalid(`expected string of length ${options.length}, got length ${value.length}`, 'arity');
 }
 
 /**
@@ -44,7 +44,7 @@ export function aNumber(): FunctionRule<number> {
   return function __aNumber(value: unknown): ValidationResult<number> {
     const type = __typeOf(value);
 
-    return type === '[object Number]' ? __valid : __invalid('expected a number, got ' + type);
+    return type === '[object Number]' ? __valid : __invalid('expected a number, got ' + type, 'type');
   };
 }
 
@@ -55,7 +55,7 @@ export function aBoolean(): FunctionRule<boolean> {
   return function __aBoolean(value: unknown): ValidationResult<boolean> {
     const type = __typeOf(value);
 
-    return type === '[object Boolean]' ? __valid : __invalid('expected a boolean, got ' + type);
+    return type === '[object Boolean]' ? __valid : __invalid('expected a boolean, got ' + type, 'type');
   };
 }
 
@@ -66,7 +66,7 @@ export function aDate(): FunctionRule<Date> {
   return function __aDate(value: unknown): ValidationResult<Date> {
     const type = __typeOf(value);
 
-    return type === '[object Date]' ? __valid : __invalid('expected a date, got ' + type);
+    return type === '[object Date]' ? __valid : __invalid('expected a date, got ' + type, 'type');
   };
 }
 
@@ -77,7 +77,7 @@ export function aBigInt(): FunctionRule<bigint> {
   return function __aBigInt(value: unknown): ValidationResult<bigint> {
     const type = __typeOf(value);
 
-    return type === '[object BigInt]' ? __valid : __invalid('expected a bigint, got ' + type);
+    return type === '[object BigInt]' ? __valid : __invalid('expected a bigint, got ' + type, 'type');
   };
 }
 
@@ -90,11 +90,11 @@ export function re(rule: RegExp): FunctionRule<string> {
 
   return function __re(value: unknown) {
     if (typeof value !== 'string') {
-      return __invalid(`expected string, got ${__typeOf(value)}`);
+      return __invalid(`expected string, got ${__typeOf(value)}`, 'type', { actual: value });
     }
 
     if (!rule.test(value)) {
-      return __invalid(`expected ${rule}, got ${__stringify(value)}`);
+      return __invalid(`expected ${rule}, got ${__stringify(value)}`, 'regex', { expected: rule, actual: value });
     }
 
     return __valid;
@@ -112,7 +112,10 @@ export function literal<const T extends LiteralTypes>(value: T): FunctionRule<T>
       return __valid;
     }
 
-    return __invalid(`expected ${__stringify(value)}, got ${__stringify(x)}`);
+    return __invalid(`expected ${__stringify(value)}, got ${__stringify(x)}`, 'literal', {
+      expected: value,
+      actual: x,
+    });
   };
 }
 

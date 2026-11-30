@@ -7,7 +7,7 @@ describe('objectLike', () => {
       test: 'a test',
     });
 
-    expect(validate(schema, null)).to.match([false, [{ path: [], code: 'invalid', message: 'expected non null value, got null' }]]);
+    expect(validate(schema, null)).to.match([false, [{ path: [], code: 'type', message: 'expected non null value, got null' }]]);
   });
 
   it('validates string with length property', () => {
@@ -19,13 +19,13 @@ describe('objectLike', () => {
   it('fails when string length property mismatches', () => {
     const schema = objectLike({ length: 2 });
 
-    expect(validate(schema, 'xexe')).to.match([false, [{ path: [], code: 'invalid', message: '[length] expected Number 2, got Number 4' }]]);
+    expect(validate(schema, 'xexe')).to.match([false, [{ path: ['length'], code: 'literal', message: 'expected Number 2, got Number 4' }]]);
   });
 
   it('fails when object lacks required property', () => {
     const schema = objectLike({ length: 2 });
 
-    expect(validate(schema, 5)).to.match([false, [{ path: [], code: 'invalid', message: '[length] expected Number 2, got undefined' }]]);
+    expect(validate(schema, 5)).to.match([false, [{ path: ['length'], code: 'literal', message: 'expected Number 2, got undefined' }]]);
   });
 
   it('validates array constructor property', () => {
@@ -45,7 +45,7 @@ describe('objectLike', () => {
 
     expect(validate(schema, function () {})).to.match([
       false,
-      [{ path: [], code: 'invalid', message: '[constructor] expected strict equals function Array, got function Function' }],
+      [{ path: ['constructor'], code: 'ref', message: 'expected strict equals function Array, got function Function' }],
     ]);
   });
 
@@ -82,7 +82,7 @@ describe('objectLike', () => {
         title: undefined,
         items: [1, 2, 3, '4'],
       })
-    ).to.match([false, [{ path: [], code: 'invalid', message: '[title] expected Number 3, got undefined' }]]);
+    ).to.match([false, [{ path: ['title'], code: 'literal', message: 'expected Number 3, got undefined' }]]);
   });
 
   it('fails with invalid nested array property', () => {
@@ -98,13 +98,13 @@ describe('objectLike', () => {
         title: ['3', new Date()],
         items: [1, 2, 3, '4'],
       })
-    ).to.match([false, [{ path: [], code: 'invalid', message: '[title] [1] expected a string, got [object Date]' }]]);
+    ).to.match([false, [{ path: ['title', 1], code: 'type', message: 'expected a string, got [object Date]' }]]);
   });
 
   it('validation with undefined input', () => {
     const schema = objectLike({ test: 'value' });
 
-    expect(validate(schema, undefined)).to.match([false, [{ path: [], code: 'invalid', message: 'expected non null value, got undefined' }]]);
+    expect(validate(schema, undefined)).to.match([false, [{ path: [], code: 'type', message: 'expected non null value, got undefined' }]]);
   });
 
   it('validates Date object with getTime method', () => {
@@ -172,7 +172,7 @@ describe('objectLike', () => {
         age: 25,
         active: false,
       })
-    ).to.match([false, [{ path: [], code: 'invalid', message: '[name] expected String John, got String Jane' }]]);
+    ).to.match([false, [{ path: ['name'], code: 'literal', message: 'expected String John, got String Jane' }]]);
   });
 
   it('validates primitive wrapper objects', () => {
@@ -202,7 +202,7 @@ describe('objectLike', () => {
 
     expect(validate(schema, {})).to.match([
       false,
-      [{ path: [], code: 'invalid', message: '[toString] expected String should be function, got function toString' }],
+      [{ path: ['toString'], code: 'literal', message: 'expected String should be function, got function toString' }],
     ]);
   });
 

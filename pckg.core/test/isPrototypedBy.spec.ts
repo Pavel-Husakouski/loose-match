@@ -12,6 +12,6 @@ describe('isPrototypedBy', () => {
     expect(validate(isPrototypedBy(A), B)).to.match([true]);
     expect(validate(isPrototypedBy(A), inst)).to.match([true]);
     expect(validate(isPrototypedBy(A), prot)).to.match([true]);
-    expect(validate(isPrototypedBy(A), plain)).to.match([false, [{ path: [], code: 'invalid', message: `expected object prototyped by ${A.name} got Object` }]]);
+    expect(validate(isPrototypedBy(A), plain)).to.match([false, [{ path: [], code: 'type', message: `expected object prototyped by ${A.name} got Object` }]]);
   });
 });

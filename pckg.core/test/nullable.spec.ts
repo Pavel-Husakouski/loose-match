@@ -9,7 +9,7 @@ describe('nullable', () => {
 
   it('invalid value', () => {
     const pattern = nullable('test');
-    expect(validate(pattern, 'passed')).to.match([false, [{ path: [], code: 'invalid', message: 'expected String test, got String passed' }]]);
+    expect(validate(pattern, 'passed')).to.match([false, [{ path: [], code: 'literal', message: 'expected String test, got String passed' }]]);
   });
 
   it('null value', () => {
@@ -19,6 +19,6 @@ describe('nullable', () => {
 
   it('undefined value', () => {
     const pattern = nullable('test');
-    expect(validate(pattern, undefined)).to.match([false, [{ path: [], code: 'invalid', message: 'expected String test, got undefined' }]]);
+    expect(validate(pattern, undefined)).to.match([false, [{ path: [], code: 'literal', message: 'expected String test, got undefined' }]]);
   });
 });

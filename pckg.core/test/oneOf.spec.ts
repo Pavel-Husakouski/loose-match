@@ -10,10 +10,10 @@ describe('oneOf', () => {
 
   it('oneOf, failed', () => {
     const pattern = oneOf({ id: '1' }, { name: '2' }, { email: '3' });
-    expect(validate(pattern, { test: '1' })).to.match([false, [{ path: [], code: 'invalid', message: 'expected one of 3 rules, got 0 matches' }]]);
+    expect(validate(pattern, { test: '1' })).to.match([false, [{ path: [], code: 'union', message: 'expected one of 3 rules, got 0 matches' }]]);
     expect(validate(pattern, { id: '1', name: '2' })).to.match([
       false,
-      [{ path: [], code: 'invalid', message: 'expected one of 3 rules, got multiple matches at index 1' }],
+      [{ path: [], code: 'union', message: 'expected one of 3 rules, got multiple matches at index 1' }],
     ]);
   });
 
