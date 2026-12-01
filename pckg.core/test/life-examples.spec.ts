@@ -13,20 +13,16 @@ xdescribe('life examples (skipped)', () => {
   const Email = E.re(/^[^@\s]+@[^@\s]+\.[^@\s]+$/);
 
   it('case 1: http status code outside the allowed union', () => {
-    match({ status: 503, body: {} }).with(
-      E.objectShape({
-        status: E.oneOf(200, 201),
-        body: E.objectShape({}),
-      })
-    );
+    match({ status: 503, body: {} }).with({
+      status: E.oneOf(200, 201),
+      body: {},
+    });
   });
 
   it('case 2: nested object field has the wrong type', () => {
-    match({ body: { user: { id: 'u_1', name: 42 } } }).with(
-      E.objectShape({
-        body: E.objectShape({ user: E.objectShape({ id: Guid, name: E.aString() }) }),
-      })
-    );
+    match({ body: { user: { id: 'u_1', name: 42 } } }).with({
+      body: { user: { id: Guid, name: E.aString() } },
+    });
   });
 
   it('case 3: array item at index 1 is not a number', () => {
@@ -34,19 +30,19 @@ xdescribe('life examples (skipped)', () => {
   });
 
   it('case 4: array of objects has a bad field at a nested index', () => {
-    match([{ id: 'a' }, { id: 42 }, { id: 'c' }]).with(E.arrayOf(E.objectShape({ id: E.aString() })));
+    match([{ id: 'a' }, { id: 42 }, { id: 'c' }]).with(E.arrayOf({ id: E.aString() }));
   });
 
   it('case 5: required key is missing from the value', () => {
-    match({}).with(E.objectShape({ id: E.aNumber() }));
+    match({}).with({ id: E.aNumber() });
   });
 
   it('case 6: email does not match the expected format', () => {
-    match({ email: 'not-an-email' }).with(E.objectShape({ email: Email }));
+    match({ email: 'not-an-email' }).with({ email: Email });
   });
 
   it('case 7: role is not the expected literal', () => {
-    match({ role: 'editor' }).with(E.objectShape({ role: E.literal('admin') }));
+    match({ role: 'editor' }).with({ role: 'admin' });
   });
 
   it('case 8: tuple has a non-number longitude at index 1', () => {
@@ -58,12 +54,10 @@ xdescribe('life examples (skipped)', () => {
   });
 
   it('case 10: deep nested nullable contact has an invalid email', () => {
-    match({ profile: { contact: { email: 'alice' } } }).with(
-      E.objectShape({
-        profile: E.objectShape({
-          contact: E.nullable(E.objectShape({ email: Email })),
-        }),
-      })
-    );
+    match({ profile: { contact: { email: 'alice' } } }).with({
+      profile: {
+        contact: E.nullable({ email: Email }),
+      },
+    });
   });
 });
