@@ -1,5 +1,5 @@
 import { Issue } from '../src';
-import { aNumber, aString, arrayOf, diffOf, literal, objectShape, oneOf, toFunction } from '../src/expressions';
+import { aNumber, aString, arrayOf, diffOf, literal, nullable, objectShape, oneOf, optional, re, toFunction } from '../src/expressions';
 import { expect } from './@expect';
 
 function failuresOf(schema: any, actual: any): Issue[] {
@@ -71,6 +71,29 @@ describe('diffOf', () => {
 
     expect(diffOf(schema, actual, failuresOf(schema, actual))).to.match(
       '- expected: {"oneOf":["9","<number>"]}\n+ actual: true'
+    );
+  });
+
+  it('pierces a nullable wrapper and marks the segment with ?', () => {
+    const schema = objectShape({
+      profile: objectShape({ contact: nullable(objectShape({ email: re(/^.+@.+$/) })) }),
+    });
+    const actual = { profile: { contact: { email: 'alice' } } };
+
+    expect(diffOf(schema, actual, failuresOf(schema, actual))).to.match(
+      'profile.contact?.email\n- expected: /^.+@.+$/\n+ actual: alice'
+    );
+  });
+
+  it('marks a leaf nullable/optional segment with ?', () => {
+    const nullableSchema = objectShape({ id: nullable(aNumber()) });
+    expect(diffOf(nullableSchema, { id: 'x' }, failuresOf(nullableSchema, { id: 'x' }))).to.match(
+      'id?\n- expected: <number>\n+ actual: x'
+    );
+
+    const optionalSchema = objectShape({ id: optional(aNumber()) });
+    expect(diffOf(optionalSchema, { id: 'x' }, failuresOf(optionalSchema, { id: 'x' }))).to.match(
+      'id?\n- expected: <number>\n+ actual: x'
     );
   });
 });

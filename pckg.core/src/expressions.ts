@@ -997,14 +997,63 @@ export function expectedOf<T extends SchemaRule<any>>(schema: T): unknown {
   return __toExpression(schema).accept(ExpectedRenderer);
 }
 
-function at(tree: unknown, path: PropertyKey[], templateArray = false): unknown {
+const NULLABLE_WRAPPERS = new Set(['nullable', 'optional', 'nullish']);
+
+function unwrapWrappers(value: unknown): { value: unknown; nullable: boolean } {
+  let current = value;
+  let nullable = false;
+
+  while (current != null && typeof current === 'object' && !Array.isArray(current)) {
+    const keys = Object.keys(current);
+    if (keys.length === 1 && NULLABLE_WRAPPERS.has(keys[0])) {
+      nullable = true;
+      current = (current as Record<string, unknown>)[keys[0]];
+    } else {
+      break;
+    }
+  }
+
+  return { value: current, nullable };
+}
+
+function at(tree: unknown, path: PropertyKey[]): unknown {
   let current: unknown = tree;
   for (const segment of path) {
     if (current == null || typeof current !== 'object') return undefined;
+    current = (current as Record<PropertyKey, unknown>)[segment];
+  }
+  return current;
+}
+
+/**
+ * Walk the expected descriptor tree along a runtime issue path. `nullable`/`optional`/
+ * `nullish` wrappers are path-transparent, so they are pierced here and the segment they
+ * wrap is marked nullable (rendered as `?`).
+ */
+function walkExpected(tree: unknown, path: PropertyKey[]): { value: unknown; nullable: Set<number> } {
+  let current = tree;
+  const nullable = new Set<number>();
+
+  for (let i = 0; i < path.length; i++) {
+    if (current == null || typeof current !== 'object') {
+      return { value: undefined, nullable };
+    }
+
+    const unwrapped = unwrapWrappers(current);
+    if (unwrapped.nullable && i >= 1) {
+      nullable.add(i - 1);
+    }
+    current = unwrapped.value;
+
+    if (current == null || typeof current !== 'object') {
+      return { value: undefined, nullable };
+    }
+
+    const segment = path[i];
+
     // An arrayOf descriptor is materialized as a single-element array; treat it as a
-    // template when an issue points past its only slot.
+    // template when a numeric segment points past its only slot.
     if (
-      templateArray &&
       Array.isArray(current) &&
       typeof segment === 'number' &&
       segment >= current.length &&
@@ -1013,15 +1062,23 @@ function at(tree: unknown, path: PropertyKey[], templateArray = false): unknown 
       current = current[0];
       continue;
     }
+
     current = (current as Record<PropertyKey, unknown>)[segment];
   }
-  return current;
+
+  const leaf = unwrapWrappers(current);
+  if (leaf.nullable && path.length >= 1) {
+    nullable.add(path.length - 1);
+  }
+
+  return { value: leaf.value, nullable };
 }
 
-function formatPath(path: PropertyKey[]): string {
-  return path.reduce<string>((acc, segment) => {
-    if (typeof segment === 'number') return `${acc}[${segment}]`;
-    return acc ? `${acc}.${String(segment)}` : String(segment);
+function formatPath(path: PropertyKey[], nullable: Set<number> = new Set()): string {
+  return path.reduce<string>((acc, segment, i) => {
+    const rendered = typeof segment === 'number' ? `[${segment}]` : String(segment);
+    const joined = acc ? `${acc}.${rendered}` : rendered;
+    return nullable.has(i) ? `${joined}?` : joined;
   }, '');
 }
 
@@ -1037,9 +1094,9 @@ export function diffOf(schema: SchemaRule<any>, actual: unknown, issues: Issue[]
 
   return issues
     .map((issue) => {
-      const exp = at(expected, issue.path, true);
+      const { value: exp, nullable } = walkExpected(expected, issue.path);
       const act = at(actualTree, issue.path);
-      const path = formatPath(issue.path);
+      const path = formatPath(issue.path, nullable);
       const lines: string[] = [];
       if (path) lines.push(path);
       lines.push(`- expected: ${render(exp)}`);
