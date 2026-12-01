@@ -3,6 +3,7 @@ import {
   aNumber as mainANumber,
   aString as mainAString,
   AssertionError,
+  functions,
   instanceOf,
   match,
   validate,
@@ -79,6 +80,18 @@ describe('expression routing', () => {
         [{ path: ['id'], code: 'type', message: 'expected a string, got [object Number]' }],
       ]);
       expect(viaExpression).to.match(viaFunction);
+    });
+  });
+
+  describe('functions namespace', () => {
+    it('exposes the function backend builders', () => {
+      const rule = functions.objectShape({ id: functions.aString() });
+
+      expect(rule({ id: 'x' })).to.match([true]);
+      expect(rule({ id: 42 } as any)).to.match([
+        false,
+        [{ path: ['id'], code: 'type', message: 'expected a string, got [object Number]' }],
+      ]);
     });
   });
 });
