@@ -1,5 +1,6 @@
 import { describe, it } from 'mocha';
-import { arrayOf, predicate, tuple, validate } from '../src';
+import { arrayOf, predicate, tuple } from '../src/functions';
+import { validate } from '../src';
 import { expect } from './@expect';
 
 describe('tuple', () => {

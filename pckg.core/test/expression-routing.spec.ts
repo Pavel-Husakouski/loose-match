@@ -1,13 +1,6 @@
 import { describe, it } from 'mocha';
-import {
-  aNumber as mainANumber,
-  aString as mainAString,
-  AssertionError,
-  functions,
-  instanceOf,
-  match,
-  validate,
-} from '../src';
+import { aNumber as mainANumber, aString as mainAString, instanceOf } from '../src/functions';
+import { AssertionError, functions, match, validate } from '../src';
 import { aString, objectShape } from '../src/expressions';
 import { expect } from './@expect';
 

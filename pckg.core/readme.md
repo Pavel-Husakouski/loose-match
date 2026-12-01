@@ -54,3 +54,12 @@ const Hmac = re(/[a-zA-Z0-9\-_]+?\.[a-zA-Z0-9\-_]+/);
 const DateISO = re(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z/);
 const Bearer = re(/Bearer /);
 ```
+
+## API surface
+
+- **Top-level** (`@beeff/loose-match`) is the **expression** frontend: the combinators (`oneOf`, `allOf`,
+  `re`, `aString`, `aNumber`, `aBigInt`, `arrayOf`, …), `match`, `validate`, `AssertionError`, and the shared
+  types (`Issue`, `ValidationResult`, `serialize`, …).
+- **`functions.*`** is the compiled function backend. Reach it via the namespace
+  (`import { functions } from '@beeff/loose-match'`) or the deep import
+  `@beeff/loose-match/lib/functions.js`. Compile any expression to a function rule with `toFunction(expr)`.

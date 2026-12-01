@@ -1,5 +1,5 @@
 import { describe, it } from 'mocha';
-import * as Fn from '../src';
+import * as Fn from '../src/functions';
 import * as Expr from '../src/expressions';
 import type { ExpressionVisitor } from '../src/expressions';
 import { toFunction } from '../src/expressions';

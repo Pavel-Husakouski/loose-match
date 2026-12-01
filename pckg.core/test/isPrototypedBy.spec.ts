@@ -1,4 +1,5 @@
-import { isPrototypedBy, validate } from '../src';
+import { isPrototypedBy } from '../src/functions';
+import { validate } from '../src';
 import { expect } from './@expect';
 
 describe('isPrototypedBy', () => {

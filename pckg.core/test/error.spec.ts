@@ -1,6 +1,7 @@
 import { describe, it } from 'mocha';
 import { expect } from './@expect';
-import { aString, instanceOf, objectLike, objectShape, validate } from '../src';
+import { aString, instanceOf, objectLike, objectShape } from '../src/functions';
+import { validate } from '../src';
 
 describe('error', () => {
   it('error as pattern', () => {

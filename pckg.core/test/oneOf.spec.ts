@@ -1,4 +1,5 @@
-import { instanceOf, oneOf, validate } from '../src';
+import { instanceOf, oneOf } from '../src/functions';
+import { validate } from '../src';
 import { expect } from './@expect';
 
 describe('oneOf', () => {

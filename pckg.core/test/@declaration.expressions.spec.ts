@@ -31,7 +31,8 @@ import {
   toFunction,
   tuple,
 } from '../src/expressions';
-import { FunctionRule, ItemsOf, LiteralRule, validate, ValidationResult } from '../src';
+import { FunctionRule } from '../src/functions';
+import { ItemsOf, LiteralRule, validate, ValidationResult } from '../src';
 
 describe('Hell', () => {
   const d = oneOf(

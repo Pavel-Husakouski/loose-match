@@ -1,4 +1,5 @@
-import { __invalid, __stringify, __typeOf, __valid, FunctionRule, LiteralTypes, ValidationResult } from './types.js';
+import { __invalid, __stringify, __typeOf, __valid, LiteralTypes, ValidationResult } from './types.js';
+import type { FunctionRule } from './function-types.js';
 import { __assert } from './assert.js';
 
 /**

@@ -1,5 +1,6 @@
 import { describe, it } from 'mocha';
-import { aNumber, anyOf, anything, arrayOf, aString, literal, objectLike, predicate, validate } from '../src';
+import { aNumber, anyOf, anything, arrayOf, aString, literal, objectLike, predicate } from '../src/functions';
+import { validate } from '../src';
 import { expect } from './@expect';
 
 describe('arrayOf', () => {

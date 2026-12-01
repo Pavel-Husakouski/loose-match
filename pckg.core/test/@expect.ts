@@ -1,4 +1,5 @@
-import { __toFunction, AssertionError, instanceOf, match, SchemaRule } from '../src';
+import { __toFunction, instanceOf } from '../src/functions';
+import { AssertionError, match, SchemaRule } from '../src';
 
 const fnAssertionException = ({ message, actual, schema }: any) => new AssertionError(message, actual, schema);
 

@@ -1,5 +1,6 @@
 import { describe, it } from 'mocha';
-import { aBigInt, aBoolean, aDate, aNumber, aString, literal, re, validate } from '../src';
+import { aBigInt, aBoolean, aDate, aNumber, aString, literal, re } from '../src/functions';
+import { validate } from '../src';
 import { expect } from './@expect';
 
 describe('literal', () => {

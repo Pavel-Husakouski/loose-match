@@ -1,4 +1,5 @@
-import { arrayOf, aString, instanceOf, nullable, objectLike, strictEqual, validate } from '../src';
+import { arrayOf, aString, instanceOf, nullable, objectLike, strictEqual } from '../src/functions';
+import { validate } from '../src';
 import { expect } from './@expect';
 
 describe('objectLike', () => {

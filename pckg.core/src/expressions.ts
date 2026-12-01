@@ -8,7 +8,6 @@ import {
   __isObject,
   __typeOf,
   AtLeastTwoItems,
-  FunctionRule,
   Issue,
   ItemsOf,
   LiteralRule,
@@ -19,6 +18,7 @@ import {
   SchemaInput,
   serialize,
 } from './types.js';
+import type { FunctionRule } from './function-types.js';
 
 export interface ExpressionVisitor<X> {
   literal(value: LiteralTypes): Built<X>;

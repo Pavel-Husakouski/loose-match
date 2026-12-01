@@ -1,6 +1,6 @@
 import { __toFunction } from './combinators.js';
-import { __isExpression, __toExpression, diffOf, expectedOf, toFunction } from './expressions.js';
-import { formatIssues, Infer, Issue, SchemaRule, ValidationResult } from './types.js';
+import { __isExpression, __toExpression, diffOf, expectedOf, Infer, SchemaRule, toFunction } from './expressions.js';
+import { formatIssues, Issue, ValidationResult } from './types.js';
 
 /**
  * Resolve a schema to its validation rule. Expression schemas are routed through
@@ -17,7 +17,7 @@ function ruleOf(schema: SchemaRule<any>) {
   try {
     return toFunction(__toExpression(schema) as any);
   } catch {
-    return __toFunction(schema);
+    return __toFunction(schema as any);
   }
 }
 

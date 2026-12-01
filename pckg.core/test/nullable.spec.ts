@@ -1,4 +1,5 @@
-import { nullable, validate } from '../src';
+import { nullable } from '../src/functions';
+import { validate } from '../src';
 import { expect } from './@expect';
 
 describe('nullable', () => {

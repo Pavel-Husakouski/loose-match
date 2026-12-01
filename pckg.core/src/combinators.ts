@@ -8,19 +8,15 @@ import {
   __typeOf,
   __valid,
   AtLeastTwoItems,
-  FunctionRule,
-  Infer,
-  InferIntersection,
   Issue,
   ItemsOf,
   Narrow,
   NarrowEach,
   NarrowProps,
-  ObjectRule,
   PredicateRule,
   SchemaInput,
-  SchemaRule,
 } from './types.js';
+import type { FunctionRule, Infer, InferIntersection, ObjectRule, SchemaRule } from './function-types.js';
 import { literal } from './literals.js';
 import { __assert } from './assert.js';
 

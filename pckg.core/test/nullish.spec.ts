@@ -1,5 +1,6 @@
 import { expect } from './@expect';
-import { nullish, re, validate } from '../src';
+import { nullish, re } from '../src/functions';
+import { validate } from '../src';
 
 describe('nullish', () => {
   const schema = nullish(re(/^test/));

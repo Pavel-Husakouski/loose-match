@@ -1,6 +1,6 @@
 {
   "name": "@beeff/loose-match",
-  "version": "2.0.0-rc.1",
+  "version": "2.0.0-rc.2",
   "description": "An asymmetric matcher library made for the @beeff project",
   "main": "lib/index.js",
   "type": "module",

@@ -29,11 +29,8 @@ import {
   SchemaRule,
   strictEqual,
   tuple,
-  validate,
-  ValidationResult,
-  LiteralRule,
-  ItemsOf,
-} from '../src';
+} from '../src/functions';
+import { ItemsOf, LiteralRule, validate, ValidationResult } from '../src';
 
 describe('Hell', () => {
   const d = oneOf(

@@ -29,11 +29,8 @@ import {
   SchemaRule,
   strictEqual,
   tuple,
-  validate,
-  ItemsOf,
-  LiteralRule,
-  ValidationResult,
-} from '@beeff/loose-match';
+} from '@beeff/loose-match/lib/functions.js';
+import { ItemsOf, LiteralRule, validate, ValidationResult } from '@beeff/loose-match';
 
 describe('Hell', () => {
   const d = oneOf(

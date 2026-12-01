@@ -31,7 +31,8 @@ import {
   toFunction,
   tuple,
 } from '@beeff/loose-match/lib/expressions.js';
-import { FunctionRule, ItemsOf, LiteralRule, validate, ValidationResult } from '@beeff/loose-match';
+import { FunctionRule } from '@beeff/loose-match/lib/functions.js';
+import { ItemsOf, LiteralRule, validate, ValidationResult } from '@beeff/loose-match';
 
 describe('Hell', () => {
   const d = oneOf(

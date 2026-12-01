@@ -1,4 +1,5 @@
-import { arrayOf, aString, literal, nullable, objectShape, validate } from '../src';
+import { arrayOf, aString, literal, nullable, objectShape } from '../src/functions';
+import { validate } from '../src';
 import { expect } from './@expect';
 
 describe('object', () => {

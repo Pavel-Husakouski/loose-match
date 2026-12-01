@@ -1,4 +1,5 @@
-import { optional, validate } from '../src';
+import { optional } from '../src/functions';
+import { validate } from '../src';
 import { expect } from './@expect';
 
 describe('optional', () => {

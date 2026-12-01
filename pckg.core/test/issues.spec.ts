@@ -11,8 +11,8 @@ import {
   re,
   strictEqual,
   tuple,
-  validate,
-} from '../src';
+} from '../src/functions';
+import { validate } from '../src';
 import { expect } from './@expect';
 
 describe('issues', () => {

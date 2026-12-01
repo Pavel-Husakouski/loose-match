@@ -35,11 +35,6 @@ export type ValidationResult<T = any> = Valid<T> | Invalid<T>;
 export type PredicateRule<T> = (a: T) => boolean | void | never;
 
 /**
- * A function rule
- */
-export type FunctionRule<T> = (a: T) => ValidationResult<T>;
-
-/**
  * The set of types that can be compared by value
  */
 export type LiteralTypes = boolean | string | number | bigint | symbol | null | undefined | Date | RegExp;
@@ -48,46 +43,6 @@ export type LiteralTypes = boolean | string | number | bigint | symbol | null | 
  * A literal rule
  */
 export type LiteralRule<T> = T extends LiteralTypes ? T : never;
-
-/**
- * An object schema
- */
-export type ObjectRule<T> = { [key in keyof T]: SchemaRule<T[key]> };
-
-/**
- * An array rule
- */
-export type ArrayRule<T> = SchemaRule<T>[];
-
-/**
- * A schema rule
- */
-export type SchemaRule<T> = LiteralRule<T> | FunctionRule<T> | ObjectRule<T>;
-
-/**
- * Infer the type of a schema rule
- */
-export type Infer<T> = T extends LiteralTypes
-  ? T
-  : T extends PredicateRule<infer P>
-    ? never
-    : T extends FunctionRule<infer P>
-      ? P
-      : T extends readonly any[]
-        ? { [K in keyof T]: Infer<T[K]> }
-        : T extends ObjectRule<infer P>
-          ? { [K in keyof P]: Infer<P[K]> }
-          : never;
-/**
- * A intersection of schema rule types
- */
-export type InferIntersection<T> = T extends [infer First, ...infer Rest]
-  ? First extends SchemaRule<infer U>
-    ? Rest extends any[]
-      ? Infer<U> & InferIntersection<Rest>
-      : Infer<U>
-    : never
-  : unknown;
 
 /**
  * Infer the item type of an array
@@ -102,19 +57,25 @@ export type AtLeastTwoItems<T extends any> = [T, T, ...T[]];
 type Narrowable = string | number | bigint | boolean;
 
 /**
+ * Any callable value (a predicate or a rule). {@link Narrow} passes function-valued
+ * schema arguments through untouched instead of literal-narrowing their members.
+ */
+type AnyFunction = (...args: any[]) => any;
+
+/**
  * The recursive worker behind {@link Narrow}; not intended for direct use.
  * Note: referenced by the public `Narrow` type, so it must survive `stripInternal`.
  */
 export type NarrowRaw<A> =
   | (A extends [] ? [] : never)
   | (A extends Narrowable ? A : never)
-  | { [K in keyof A]: A[K] extends Function ? A[K] : NarrowRaw<A[K]> };
+  | { [K in keyof A]: A[K] extends AnyFunction ? A[K] : NarrowRaw<A[K]> };
 
 /**
  * Blocks literal widening by the shape of the inference target, without stamping
  * `readonly` the way a `const` type parameter would.
  */
-export type Narrow<A> = A extends Function ? A : A extends [] ? A : NarrowRaw<A>;
+export type Narrow<A> = A extends AnyFunction ? A : A extends [] ? A : NarrowRaw<A>;
 
 /**
  * Distributes {@link Narrow} over the elements of a variadic argument tuple.
@@ -206,7 +167,7 @@ export function __isLiteral(value: any): value is LiteralTypes {
 /**
  * @internal
  */
-export function __isArray(schema: unknown): schema is ArrayRule<any> {
+export function __isArray(schema: unknown): schema is any[] {
   return Array.isArray(schema);
 }
 
@@ -220,14 +181,14 @@ export function __typeOf(v: any): __TypeOf {
 /**
  * @internal
  */
-export function __isObject(value: unknown): value is ObjectRule<any> {
+export function __isObject(value: unknown): value is Record<string, any> {
   return __typeOf(value) === '[object Object]';
 }
 
 /**
  * @internal
  */
-export function __isError(schema: unknown): schema is ObjectRule<Error> {
+export function __isError(schema: unknown): schema is Error {
   return __typeOf(schema) === '[object Error]';
 }
 

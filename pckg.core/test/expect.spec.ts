@@ -1,4 +1,5 @@
-import { aNumber, AssertionError, aString, instanceOf, match } from '../src';
+import { aNumber, aString, instanceOf } from '../src/functions';
+import { AssertionError, match } from '../src';
 
 describe('expect', () => {
   it('expect', () => {

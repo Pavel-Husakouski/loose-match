@@ -26,8 +26,10 @@ import {
   toString,
   tuple,
 } from '../src/expressions';
-import * as Fn from '../src';
-import { instanceOf as fnInstanceOf, match } from '../src';
+import * as Fn from '../src/functions';
+import { instanceOf as fnInstanceOf } from '../src/functions';
+import { match } from '../src';
+import type { ValidationResult } from '../src';
 import { expect } from './@expect';
 
 describe('expression', () => {
@@ -361,7 +363,7 @@ describe('expression', () => {
     });
 
     it('rejects bare functions explicitly instead of falling through to "hell knows"', () => {
-      const bareFn = (x: number): Fn.ValidationResult => (x > 0 ? [true] : [false, [{ path: [], code: 'invalid', message: 'must be positive' }]]);
+      const bareFn = (x: number): ValidationResult => (x > 0 ? [true] : [false, [{ path: [], code: 'invalid', message: 'must be positive' }]]);
 
       expect(() => __toExpression(bareFn as any)).to.throw(
         fnInstanceOf(Error, { message: 'bare functions are not supported by expressions' })

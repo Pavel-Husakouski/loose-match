@@ -1,4 +1,5 @@
-import { strictEqual, validate } from '../src';
+import { strictEqual } from '../src/functions';
+import { validate } from '../src';
 import { expect } from './@expect';
 
 describe('strictEqual', () => {
