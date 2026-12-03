@@ -1,9 +1,22 @@
 import { Issue } from '../src';
-import { aNumber, aString, arrayOf, diffOf, literal, nullable, objectShape, oneOf, optional, re, toFunction } from '../src/expressions';
+import {
+  aNumber,
+  aString,
+  arrayOf,
+  diffOf,
+  literal,
+  nullable,
+  oneOf,
+  optional,
+  re,
+  toFunction,
+  __toExpression,
+} from '../src';
 import { expect } from './@expect';
 
 function failuresOf(schema: any, actual: any): Issue[] {
-  const result = toFunction(schema)(actual);
+  const result = toFunction(__toExpression(schema))(actual);
+
   return (result as [false, Issue[]])[1];
 }
 
@@ -17,16 +30,14 @@ describe('diffOf', () => {
   });
 
   it('renders an object property mismatch', () => {
-    const schema = objectShape({ id: aString() });
+    const schema = { id: aString() };
     const actual = { id: 42 };
 
-    expect(diffOf(schema, actual, failuresOf(schema, actual))).to.match(
-      'id\n- expected: <string>\n+ actual: 42'
-    );
+    expect(diffOf(schema, actual, failuresOf(schema, actual))).to.match('id\n- expected: <string>\n+ actual: 42');
   });
 
   it('renders a nested object mismatch with a dotted path', () => {
-    const schema = objectShape({ body: objectShape({ username: aString() }) });
+    const schema = { body: { username: aString() } };
     const actual = { body: { username: 42 } };
 
     expect(diffOf(schema, actual, failuresOf(schema, actual))).to.match(
@@ -38,13 +49,11 @@ describe('diffOf', () => {
     const schema = arrayOf(aNumber());
     const actual = [1, 'x', 3];
 
-    expect(diffOf(schema, actual, failuresOf(schema, actual))).to.match(
-      '[1]\n- expected: <number>\n+ actual: x'
-    );
+    expect(diffOf(schema, actual, failuresOf(schema, actual))).to.match('[1]\n- expected: <number>\n+ actual: x');
   });
 
   it('renders a missing key as an undefined actual', () => {
-    const schema = objectShape({ id: aNumber() });
+    const schema = { id: aNumber() };
     const actual = {};
 
     expect(diffOf(schema, actual, failuresOf(schema, actual))).to.match(
@@ -53,12 +62,9 @@ describe('diffOf', () => {
   });
 
   it('joins multiple issues with a blank line in schema order', () => {
-    const schema = objectShape({ a: aNumber(), b: aString() });
+    const schema = { a: aNumber(), b: aString() };
     const actual = { a: 'x', b: 42 };
-    const issues = [
-      ...failuresOf(objectShape({ a: aNumber() }), actual),
-      ...failuresOf(objectShape({ b: aString() }), actual),
-    ];
+    const issues = [...failuresOf({ a: aNumber() }, actual), ...failuresOf({ b: aString() }, actual)];
 
     expect(diffOf(schema, actual, issues)).to.match(
       'a\n- expected: <number>\n+ actual: x\n\nb\n- expected: <string>\n+ actual: 42'
@@ -75,9 +81,9 @@ describe('diffOf', () => {
   });
 
   it('pierces a nullable wrapper and marks the segment with ?', () => {
-    const schema = objectShape({
-      profile: objectShape({ contact: nullable(objectShape({ email: re(/^.+@.+$/) })) }),
-    });
+    const schema = {
+      profile: { contact: nullable({ email: re(/^.+@.+$/) }) },
+    };
     const actual = { profile: { contact: { email: 'alice' } } };
 
     expect(diffOf(schema, actual, failuresOf(schema, actual))).to.match(
@@ -86,12 +92,12 @@ describe('diffOf', () => {
   });
 
   it('marks a leaf nullable/optional segment with ?', () => {
-    const nullableSchema = objectShape({ id: nullable(aNumber()) });
+    const nullableSchema = { id: nullable(aNumber()) };
     expect(diffOf(nullableSchema, { id: 'x' }, failuresOf(nullableSchema, { id: 'x' }))).to.match(
       'id?\n- expected: <number>\n+ actual: x'
     );
 
-    const optionalSchema = objectShape({ id: optional(aNumber()) });
+    const optionalSchema = { id: optional(aNumber()) };
     expect(diffOf(optionalSchema, { id: 'x' }, failuresOf(optionalSchema, { id: 'x' }))).to.match(
       'id?\n- expected: <number>\n+ actual: x'
     );
