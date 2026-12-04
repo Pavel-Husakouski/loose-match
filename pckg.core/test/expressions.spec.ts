@@ -74,6 +74,21 @@ describe('expression', () => {
       );
     });
 
+    it('renders every literal type without JSON corruption', () => {
+      expect(toString(literal(1n))).to.match('exact(1n)');
+      expect(toString(literal(NaN))).to.match('exact(NaN)');
+      expect(toString(literal(Infinity))).to.match('exact(Infinity)');
+      expect(toString(literal(-Infinity))).to.match('exact(-Infinity)');
+      expect(toString(literal(Symbol('s')))).to.match('exact(Symbol(s))');
+      expect(toString(literal(undefined))).to.match('exact(undefined)');
+      expect(toString(literal(/x/g))).to.match('exact(/x/g)');
+      expect(toString(literal(-0))).to.match('exact(-0)');
+
+      const circular: any = {};
+      circular.self = circular;
+      expect(toString(literal(circular))).to.match('exact({"self":"[Circular]"})');
+    });
+
     it('converts nullary nodes', () => {
       expect(toFunction(aString())('hello')).to.match([true]);
       expect(toFunction(aString())(42 as any)).to.match([false, [{ path: [], code: 'type', message: 'expected a string, got [object Number]' }]]);

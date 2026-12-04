@@ -678,11 +678,33 @@ export function toFunction<T>(expression: ExpressionRule<T>): FunctionRule<T> {
   return expression.accept(FunctionRenderer);
 }
 
+function renderLiteral(value: unknown, seen: WeakSet<object> = new WeakSet()): string {
+  if (typeof value === 'string') return JSON.stringify(value);
+  if (value instanceof Date) return JSON.stringify(value);
+
+  if (value !== null && typeof value === 'object' && !(value instanceof RegExp)) {
+    if (seen.has(value)) return JSON.stringify('[Circular]');
+    seen.add(value);
+
+    const rendered = Array.isArray(value)
+      ? `[${value.map((item) => renderLiteral(item, seen)).join(',')}]`
+      : `{${Object.keys(value)
+          .map((key) => `${JSON.stringify(key)}:${renderLiteral((value as any)[key], seen)}`)
+          .join(',')}}`;
+
+    seen.delete(value);
+    return rendered;
+  }
+
+  if (Object.is(value, -0)) return '-0';
+  return String(serialize(value));
+}
+
 type Rendered = Built<string>;
 
 const ExpressionRenderer = new (class implements ExpressionVisitor<string> {
   literal<T>(value: T): Rendered {
-    return `exact(${JSON.stringify(value)})`;
+    return `exact(${renderLiteral(value)})`;
   }
 
   anything(): Rendered {
@@ -762,7 +784,7 @@ const ExpressionRenderer = new (class implements ExpressionVisitor<string> {
   }
 
   strictEqual(value: unknown): Rendered {
-    return `strictEqual(${JSON.stringify(value)})`;
+    return `strictEqual(${renderLiteral(value)})`;
   }
 
   instanceOf(ctor: abstract new (...args: any[]) => any, extraRule?: ObjectRule<any>): Rendered {
@@ -926,7 +948,7 @@ const ExpectedRenderer = new (class implements ExpressionVisitor<unknown> {
   }
 
   strictEqual(value: unknown): Expected {
-    return `strictEqual(${JSON.stringify(value)})`;
+    return `strictEqual(${renderLiteral(value)})`;
   }
 
   instanceOf(ctor: abstract new (...args: any[]) => any, extraRule?: ObjectRule<any>): Expected {

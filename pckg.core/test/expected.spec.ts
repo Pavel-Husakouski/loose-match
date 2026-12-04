@@ -79,6 +79,15 @@ describe('expectedOf', () => {
     expect(expectedOf(predicate((x: number) => x > 0))).to.match('predicate(<anonymous>)');
   });
 
+  it('renders strictEqual values without JSON corruption', () => {
+    expect(expectedOf(strictEqual(1n))).to.match('strictEqual(1n)');
+    expect(expectedOf(strictEqual(NaN))).to.match('strictEqual(NaN)');
+    expect(expectedOf(strictEqual(Infinity))).to.match('strictEqual(Infinity)');
+    expect(expectedOf(strictEqual(Symbol('s')))).to.match('strictEqual(Symbol(s))');
+    expect(expectedOf(strictEqual(/x/g))).to.match('strictEqual(/x/g)');
+    expect(expectedOf(strictEqual(-0))).to.match('strictEqual(-0)');
+  });
+
   it('renders a named predicate with an optional message', () => {
     const isEven = (x: number) => x % 2 === 0;
 
