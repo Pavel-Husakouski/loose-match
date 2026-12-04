@@ -707,3 +707,21 @@ describe('toFunction: the resulting callable narrows its parameter type', () => 
 
   expect<Parameters<typeof pattern>[0]>().isOfType<'9' | number>().equals<true>();
 });
+
+describe('A14: Error is a structural object schema', () => {
+  type ErrorShape = { name: string; message: string; stack?: string };
+
+  expect<Infer<Error>>().isOfType<ErrorShape>().equals<true>();
+  expect<Infer<Error>>().isOfType<never>().equals<false>();
+  expect<Infer<TypeError>>().isOfType<ErrorShape>().equals<true>();
+
+  // Error-valued object schemas must not collapse to `never`.
+  const schema = objectShape({ err: new Error() });
+  expect<Infer<typeof schema>>().isOfType<{ err: ErrorShape }>().equals<true>();
+  expect<typeof schema>().isOfType<TheRule<{ err: ErrorShape }>>().equals<true>();
+  expect<Infer<typeof schema>>().isOfType<never>().equals<false>();
+
+  // `new Error()` must satisfy `Narrow<Error>` (no `cause?: unknown` mismatch).
+  const nullableError = nullable(new Error());
+  expect<Infer<typeof nullableError>>().isOfType<ErrorShape | null>().equals<true>();
+});

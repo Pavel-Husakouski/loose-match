@@ -25,15 +25,19 @@ export type SchemaRule<T> = LiteralRule<T> | FunctionRule<T> | ObjectRule<T>;
  */
 export type Infer<T> = T extends LiteralTypes
   ? T
-  : T extends PredicateRule<infer P>
-    ? never
-    : T extends FunctionRule<infer P>
-      ? P
-      : T extends readonly any[]
-        ? { [K in keyof T]: Infer<T[K]> }
-        : T extends ObjectRule<infer P>
-          ? { [K in keyof P]: Infer<P[K]> }
-          : never;
+  : T extends Error
+    ? { name: string; message: string; stack?: string }
+    : T extends PredicateRule<infer P>
+      ? never
+      : T extends FunctionRule<infer P>
+        ? P
+        : T extends readonly any[]
+          ? { [K in keyof T]: Infer<T[K]> }
+          : T extends ObjectRule<infer P>
+            ? { [K in keyof P]: Infer<P[K]> }
+            : T extends object
+              ? { [K in keyof T]: Infer<T[K]> }
+              : never;
 
 /**
  * A intersection of schema rule types

@@ -75,7 +75,13 @@ export type NarrowRaw<A> =
  * Blocks literal widening by the shape of the inference target, without stamping
  * `readonly` the way a `const` type parameter would.
  */
-export type Narrow<A> = A extends AnyFunction ? A : A extends [] ? A : NarrowRaw<A>;
+export type Narrow<A> = A extends AnyFunction
+  ? A
+  : A extends Error
+    ? { name: string; message: string; stack?: string }
+    : A extends []
+      ? A
+      : NarrowRaw<A>;
 
 /**
  * Distributes {@link Narrow} over the elements of a variadic argument tuple.
