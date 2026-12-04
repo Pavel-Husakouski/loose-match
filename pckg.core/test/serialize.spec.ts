@@ -90,4 +90,40 @@ describe('serialize', () => {
 
     expect(serialize(err)).to.match({ name: 'Error', message: 'nope', self: '[Circular]' });
   });
+
+  it('preserves an own __proto__ key on an error without polluting', () => {
+    const err = new Error('nope') as any;
+    Object.defineProperty(err, '__proto__', {
+      value: { polluted: true },
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
+
+    const result = serialize(err) as any;
+
+    expect(Object.prototype.hasOwnProperty.call(result, '__proto__')).to.match(true);
+    expect(Object.getOwnPropertyDescriptor(result, '__proto__')?.value).to.match({ polluted: true });
+    expect(Object.getPrototypeOf(result) === Object.prototype).to.match(true);
+    expect('polluted' in result).to.match(false);
+  });
+
+  it('preserves an own __proto__ key without polluting the result prototype', () => {
+    const input = JSON.parse('{"__proto__": {"polluted": true}}') as Record<string, unknown>;
+    const result = serialize(input) as any;
+
+    expect(Object.prototype.hasOwnProperty.call(result, '__proto__')).to.match(true);
+    expect(Object.getOwnPropertyDescriptor(result, '__proto__')?.value).to.match({ polluted: true });
+    expect(Object.keys(result)).to.match(['__proto__']);
+    expect(Object.getPrototypeOf(result) === Object.prototype).to.match(true);
+    expect('polluted' in result).to.match(false);
+  });
+
+  it('serializes a normal object as before', () => {
+    const result = serialize({ a: 1 });
+
+    expect(result).to.match({ a: 1 });
+    expect(keysOf(result)).to.match(['a']);
+    expect(Object.getPrototypeOf(result) === Object.prototype).to.match(true);
+  });
 });

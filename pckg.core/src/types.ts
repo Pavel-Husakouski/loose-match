@@ -268,12 +268,28 @@ export function serialize(value: unknown, seen: WeakSet<object> = new WeakSet())
     };
     for (const key of Object.keys(value)) {
       if (key === 'name' || key === 'message') continue;
-      obj[key] = serialize((value as any)[key], seen);
+      // Same data-property definition as the plain-object branch, so an own
+      // `__proto__` key on the Error cannot pollute the returned prototype.
+      Object.defineProperty(obj, key, {
+        value: serialize((value as any)[key], seen),
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
     }
     result = obj;
   } else {
     const obj: { [key: string]: Json } = {};
-    for (const key of Object.keys(value)) obj[key] = serialize((value as any)[key], seen);
+    for (const key of Object.keys(value)) {
+      // Define as a data property so an own `__proto__` key cannot invoke the
+      // inherited setter and pollute the returned tree's prototype.
+      Object.defineProperty(obj, key, {
+        value: serialize((value as any)[key], seen),
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
+    }
     result = obj;
   }
 
