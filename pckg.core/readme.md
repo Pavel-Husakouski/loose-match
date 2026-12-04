@@ -63,3 +63,12 @@ const Bearer = re(/Bearer /);
 - **`functions.*`** is the compiled function backend. Reach it via the namespace
   (`import { functions } from '@beeff/loose-match'`) or the deep import
   `@beeff/loose-match/lib/functions.js`. Compile any expression to a function rule with `toFunction(expr)`.
+
+## Known issues
+
+- **A7 — cyclic/deep schemas stack-overflow.** No cycle/depth guard in schema conversion and
+  rendering (`__toExpression`, `expectedOf`, `diffOf`, `serialize`); a self-referencing or very
+  deep schema throws `RangeError` instead of a clean error.
+- **A13 — unsound `Infer` for predicate schemas under `strictFunctionTypes: false`.**
+  `Infer<{ id: (value: string) => boolean }>` is `{ id: string }` (function backend) vs
+  `{ id: never }` (expression backend); the unsound result is codified in `pckg.test.loose`.
