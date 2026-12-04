@@ -88,6 +88,7 @@ export function aBigInt(): FunctionRule<bigint> {
  */
 export function re(rule: RegExp): FunctionRule<string> {
   __assert(rule != null && rule instanceof RegExp, 'rule must be a RegExp');
+  __assert(!rule.global && !rule.sticky, 'stateful regex (/g or /y) is not supported');
 
   return function __re(value: unknown) {
     if (typeof value !== 'string') {

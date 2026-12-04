@@ -20,6 +20,16 @@ import type { FunctionRule, Infer, InferIntersection, ObjectRule, SchemaRule } f
 import { literal } from './literals.js';
 import { __assert } from './assert.js';
 
+function prefixIssue(issue: Issue, prefix: PropertyKey): Issue {
+  const prefixed: Issue = { ...issue, path: [prefix, ...issue.path] };
+
+  if (issue.unionErrors) {
+    prefixed.unionErrors = issue.unionErrors.map((branch) => branch.map((sub) => prefixIssue(sub, prefix)));
+  }
+
+  return prefixed;
+}
+
 /**
  * A rule - an object shape with specific properties
  * Note: object is considered as [object Object]
@@ -60,7 +70,7 @@ function __props<T extends ObjectRule<any> = ObjectRule<any>>(value: unknown, sc
   const obj = Object(value);
 
   for (const property in schemaRule) {
-    if (!schemaRule.hasOwnProperty(property)) {
+    if (!Object.prototype.hasOwnProperty.call(schemaRule, property)) {
       continue;
     }
     const rule = __toFunction(schemaRule[property]);
@@ -68,7 +78,7 @@ function __props<T extends ObjectRule<any> = ObjectRule<any>>(value: unknown, sc
     const [succeed, issues] = rule(value);
 
     if (!succeed) {
-      return [false, issues.map((issue) => ({ ...issue, path: [property, ...issue.path] }))] as const;
+      return [false, issues.map((issue) => prefixIssue(issue, property))] as const;
     }
   }
 
@@ -103,7 +113,7 @@ function __elements(value: Array<any>, rules: FunctionRule<any>[]) {
     const [succeed, issues] = rules[i](v);
 
     if (!succeed) {
-      return [false, issues.map((issue) => ({ ...issue, path: [i, ...issue.path] }))] as const;
+      return [false, issues.map((issue) => prefixIssue(issue, i))] as const;
     }
   }
 
@@ -168,7 +178,7 @@ export function arrayOf<T>(schema: Narrow<T>, options?: { length: number }): Fun
       const [succeed, issues] = fnRule(v);
 
       if (!succeed) {
-        return [false, issues.map((issue) => ({ ...issue, path: [i, ...issue.path] }))] as const;
+        return [false, issues.map((issue) => prefixIssue(issue, i))] as const;
       }
     }
 
@@ -342,7 +352,10 @@ export function anyOf<T, C extends AtLeastTwoItems<SchemaInput>>(
  * @param ctor
  */
 export function isPrototypedBy<T>(ctor: abstract new (...args: any[]) => T): FunctionRule<T> {
-  __assert(__typeOf(ctor) === '[object Function]', 'argument must be a constructor function');
+  __assert(
+    __typeOf(ctor) === '[object Function]' && ctor.prototype != null,
+    'argument must be a constructor function'
+  );
 
   return function __isPrototypedBy(value: unknown) {
     if (typeof value === 'function') {
@@ -358,7 +371,7 @@ export function isPrototypedBy<T>(ctor: abstract new (...args: any[]) => T): Fun
       }
     }
 
-    const ctorOrNull = value == null ? String(value) : Object(value).constructor.name;
+    const ctorOrNull = value == null ? String(value) : (Object(value) as any)?.constructor?.name ?? '<unknown>';
 
     return __invalid(`expected object prototyped by ${ctor.name} got ${ctorOrNull}`, 'type', {
       expected: ctor.name,
@@ -385,7 +398,10 @@ export function instanceOf<T, S extends ObjectRule<any> = ObjectRule<any>>(
   ctor: abstract new (...args: any[]) => T,
   extraRule?: S
 ): FunctionRule<T & Infer<S>> {
-  __assert(__typeOf(ctor) === '[object Function]', 'argument must be a constructor function');
+  __assert(
+    __typeOf(ctor) === '[object Function]' && ctor.prototype != null,
+    'argument must be a constructor function'
+  );
 
   function __instanceOf(value: unknown) {
     const instance = new Object(value);
@@ -394,7 +410,7 @@ export function instanceOf<T, S extends ObjectRule<any> = ObjectRule<any>>(
       return __valid;
     }
 
-    const ctorOrNull = value == null ? String(value) : instance.constructor.name;
+    const ctorOrNull = value == null ? String(value) : (instance as any)?.constructor?.name ?? '<unknown>';
 
     return __invalid(`expected instanceof ${ctor.name} got instanceof ${ctorOrNull}`, 'type', {
       expected: ctor.name,

@@ -3,11 +3,36 @@ import { __isExpression, __toExpression, diffOf, expectedOf, Infer, SchemaRule, 
 import { formatIssues, Issue, ValidationResult } from './types.js';
 
 /**
+ * Detect whether a raw schema tree contains an ExpressionRule. A tree that mixes
+ * expressions with bare FunctionRules is out of contract; the expression compiler
+ * rejects the FunctionRules, and the resulting error must not be swallowed.
+ */
+function containsExpression(value: any, seen = new WeakSet<object>()): boolean {
+  if (__isExpression(value)) {
+    return true;
+  }
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+  if (seen.has(value)) {
+    return false;
+  }
+
+  seen.add(value);
+
+  return Array.isArray(value)
+    ? value.some((item) => containsExpression(item, seen))
+    : Object.values(value).some((item) => containsExpression(item, seen));
+}
+
+/**
  * Resolve a schema to its validation rule. Expression schemas are routed through
  * the function backend; raw schemas (literals/arrays/objects) may contain nested
  * ExpressionRules, so they are converted through the expression frontend first —
  * mirroring how the function API treats a bare object as `objectShape`. Bare
- * functions (`Fn.*` FunctionRules) fall back to the plain combinator resolution.
+ * functions (`Fn.*` FunctionRules) and raw trees built entirely from them fall
+ * back to the plain combinator resolution; mixed expression/function trees are
+ * rejected instead of being silently misvalidated.
  */
 function ruleOf(schema: SchemaRule<any>) {
   if (__isExpression(schema)) {
@@ -16,8 +41,11 @@ function ruleOf(schema: SchemaRule<any>) {
 
   try {
     return toFunction(__toExpression(schema) as any);
-  } catch {
-    return __toFunction(schema as any);
+  } catch (err) {
+    if (typeof schema === 'function' || !containsExpression(schema)) {
+      return __toFunction(schema as any);
+    }
+    throw err;
   }
 }
 

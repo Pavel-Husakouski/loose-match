@@ -67,9 +67,9 @@ describe('expectedOf', () => {
   });
 
   it('renders nullability wrappers as tagged objects', () => {
-    expect(expectedOf(nullable(aDate()))).to.match({ nullable: '<date>' });
-    expect(expectedOf(nullish(aBigInt()))).to.match({ nullish: '<bigint>' });
-    expect(expectedOf(optional(aBoolean()))).to.match({ optional: '<boolean>' });
+    expect(expectedOf(nullable(aDate()))).to.match({ $nullable: '<date>' });
+    expect(expectedOf(nullish(aBigInt()))).to.match({ $nullish: '<bigint>' });
+    expect(expectedOf(optional(aBoolean()))).to.match({ $optional: '<boolean>' });
   });
 
   it('renders opaque matchers as strings, matching toString', () => {
@@ -86,10 +86,10 @@ describe('expectedOf', () => {
     expect(expectedOf(predicate(isEven, 'must be even'))).to.match('predicate(isEven, "must be even")');
   });
 
-  it('renders instanceOf with an extra shape', () => {
-    expect(expectedOf(instanceOf(TypeError, { message: re(/^boom/) }))).to.match(
-      'instanceOf(TypeError, { message: /^boom/ })' as any
-    );
+  it('renders instanceOf with an extra shape structurally', () => {
+    expect(expectedOf(instanceOf(TypeError, { message: re(/^boom/) }))).to.match({
+      message: '/^boom/',
+    });
   });
 
   it('composes nested descriptors', () => {

@@ -130,6 +130,15 @@ describe('literal', () => {
     ]);
   });
 
+  it('invalid date, failed', () => {
+    const schema = literal(new Date(NaN));
+
+    expect(validate(schema, 'x')).to.match([
+      false,
+      [{ path: [], code: 'literal', message: 'expected Date Invalid Date, got String x' }],
+    ]);
+  });
+
   it('a number', () => {
     const schema = aNumber();
 

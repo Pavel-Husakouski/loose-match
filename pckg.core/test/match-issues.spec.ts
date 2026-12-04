@@ -1,7 +1,7 @@
 import { describe, it } from 'mocha';
 import { aNumber, aString as mainAString, instanceOf } from '../src/functions';
 import { AssertionError, match, validate } from '../src';
-import { aString, objectShape } from '../src/expressions';
+import { aString, instanceOf as exprInstanceOf, objectShape, re } from '../src/expressions';
 import { expect } from './@expect';
 
 function captured(fn: () => void): any {
@@ -24,6 +24,14 @@ describe('match issues', () => {
     ]);
     expect(err.actual).to.match({ id: 42 });
     expect(err.expected).to.match({ id: '<string>' });
+  });
+
+  it('reports concrete expected and actual for instanceOf with an extra rule', () => {
+    const err = captured(() => match(new Error('nope')).with(exprInstanceOf(Error, { message: re(/x/) })));
+
+    expect(err).to.match(instanceOf(AssertionError));
+    expect(err.message).to.match('message\n- expected: /x/\n+ actual: nope');
+    expect(err.expected).to.match({ message: '/x/' });
   });
 
   it('falls back to formatted issues when the schema is not expression-compatible', () => {

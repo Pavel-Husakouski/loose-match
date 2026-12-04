@@ -36,4 +36,32 @@ describe('instanceOf', () => {
     expect(validate(patter, /test/)).to.match([false, [{ path: ['source'], code: 'literal', message: 'expected String ^test$, got String test' }]]);
     expect(validate(patter, {})).to.match([false, [{ path: [], code: 'type', message: 'expected instanceof RegExp got instanceof Object' }]]);
   });
+
+  it('instanceOf - rejects a non-constructable ctor with a library error', () => {
+    const arrow = (() => {}) as any;
+
+    expect(() => instanceOf(arrow)).to.throw(
+      instanceOf(Error, { message: 'argument must be a constructor function' })
+    );
+  });
+
+  it('instanceOf - accepts Function, whose prototype is itself a function', () => {
+    expect(validate(instanceOf(Function), function named() {})).to.match([true]);
+    expect(validate(instanceOf(Function), () => {})).to.match([true]);
+  });
+
+  it('instanceOf - null-prototype and constructor-less values do not throw', () => {
+    class A {}
+    const nullProto = Object.create(null);
+    const constructorless = { constructor: undefined };
+
+    expect(validate(instanceOf(A), nullProto)).to.match([
+      false,
+      [{ path: [], code: 'type', message: `expected instanceof ${A.name} got instanceof <unknown>`, actual: '<unknown>' }],
+    ]);
+    expect(validate(instanceOf(A), constructorless)).to.match([
+      false,
+      [{ path: [], code: 'type', message: `expected instanceof ${A.name} got instanceof <unknown>`, actual: '<unknown>' }],
+    ]);
+  });
 });

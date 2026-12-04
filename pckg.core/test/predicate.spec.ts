@@ -67,6 +67,15 @@ describe('predicate', () => {
     expect(validate(alwaysFalse, undefined)).to.match([false, [{ path: [], code: 'predicate', message: 'predicate failed for undefined' }]]);
   });
 
+  it('default error message with invalid date', () => {
+    const alwaysFalse = predicate<any>((value: any) => false);
+
+    expect(validate(alwaysFalse, new Date(NaN))).to.match([
+      false,
+      [{ path: [], code: 'predicate', message: 'predicate failed for Date Invalid Date' }],
+    ]);
+  });
+
   it('chaining with other rules', () => {
     const isPositiveInteger = predicate<number>(
       (n: number) => Number.isInteger(n) && n > 0,

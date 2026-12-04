@@ -1,5 +1,5 @@
 import { describe, it } from 'mocha';
-import { aNumber, anyOf, anything, arrayOf, aString, literal, objectLike, predicate } from '../src/functions';
+import { aNumber, anyOf, anything, arrayOf, aString, literal, objectLike, oneOf, predicate } from '../src/functions';
 import { validate } from '../src';
 import { expect } from './@expect';
 
@@ -175,6 +175,25 @@ describe('arrayOf', () => {
     sparseArray[2] = 'test';
 
     expect(validate(schema, sparseArray)).to.match([true]);
+  });
+
+  it('prefixes nested oneOf union branch paths with the element index', () => {
+    const schema = arrayOf(oneOf(aString(), aNumber()));
+
+    expect(validate(schema, [true])).to.match([
+      false,
+      [
+        {
+          path: [0],
+          code: 'union',
+          message: 'expected one of 2 rules, got 0 matches',
+          unionErrors: [
+            [{ path: [0], code: 'type', message: 'expected a string, got [object Boolean]' }],
+            [{ path: [0], code: 'type', message: 'expected a number, got [object Boolean]' }],
+          ],
+        },
+      ],
+    ]);
   });
 
   it('arrayOf performance with large arrays', () => {

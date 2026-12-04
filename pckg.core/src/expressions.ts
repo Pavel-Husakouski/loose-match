@@ -335,6 +335,7 @@ class __re extends __Exp<string> {
 
 export function re(rule: RegExp): ExpressionRule<string> {
   __assert(rule != null && __typeOf(rule) === '[object RegExp]', 'rule must be a RegExp');
+  __assert(!rule.global && !rule.sticky, 'stateful regex (/g or /y) is not supported');
 
   return new __re([rule]);
 }
@@ -370,7 +371,10 @@ export function instanceOf<T, S extends ObjectRule<any> = ObjectRule<any>>(
   ctor: abstract new (...args: any[]) => T,
   extraRule?: S
 ): ExpressionRule<T & Infer<S>> {
-  __assert(__typeOf(ctor) === '[object Function]', 'argument must be a constructor function');
+  __assert(
+    __typeOf(ctor) === '[object Function]' && ctor.prototype != null,
+    'argument must be a constructor function'
+  );
 
   return new __instanceOf<T & Infer<S>>(extraRule == null ? [ctor] : [ctor, extraRule]);
 }
@@ -385,7 +389,10 @@ class __isPrototypedBy<T> extends __Exp<T> {
 }
 
 export function isPrototypedBy<T>(ctor: abstract new (...args: any[]) => T): ExpressionRule<T> {
-  __assert(__typeOf(ctor) === '[object Function]', 'argument must be a constructor function');
+  __assert(
+    __typeOf(ctor) === '[object Function]' && ctor.prototype != null,
+    'argument must be a constructor function'
+  );
 
   return new __isPrototypedBy<T>([ctor]);
 }
@@ -869,19 +876,19 @@ const ExpectedRenderer = new (class implements ExpressionVisitor<unknown> {
   nullable(schema: SchemaRule<any>): Expected {
     const expression = __toExpression(schema);
 
-    return { nullable: expression.accept(this) };
+    return { $nullable: expression.accept(this) };
   }
 
   nullish(schema: SchemaRule<any>): Expected {
     const expression = __toExpression(schema);
 
-    return { nullish: expression.accept(this) };
+    return { $nullish: expression.accept(this) };
   }
 
   optional(schema: SchemaRule<any>): Expected {
     const expression = __toExpression(schema);
 
-    return { optional: expression.accept(this) };
+    return { $optional: expression.accept(this) };
   }
 
   oneOf(schema: SchemaRule<any>[]): Expected {
@@ -930,10 +937,10 @@ const ExpectedRenderer = new (class implements ExpressionVisitor<unknown> {
     const entries = Object.entries(extraRule).map(([key, value]) => {
       const expression = __toExpression(value);
 
-      return `${key}: ${expression.accept(this)}`;
+      return [key, expression.accept(this)] as const;
     });
 
-    return `instanceOf(${ctor.name}, { ${entries.join(', ')} })`;
+    return Object.fromEntries(entries);
   }
 
   isPrototypedBy(ctor: abstract new (...args: any[]) => any): Expected {
@@ -997,7 +1004,7 @@ export function expectedOf<T extends SchemaRule<any>>(schema: T): unknown {
   return __toExpression(schema).accept(ExpectedRenderer);
 }
 
-const NULLABLE_WRAPPERS = new Set(['nullable', 'optional', 'nullish']);
+const NULLABLE_WRAPPERS = new Set(['$nullable', '$optional', '$nullish']);
 
 function unwrapWrappers(value: unknown): { value: unknown; nullable: boolean } {
   let current = value;

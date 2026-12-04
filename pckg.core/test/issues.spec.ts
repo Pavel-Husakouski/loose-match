@@ -1,5 +1,6 @@
 import { describe, it } from 'mocha';
 import {
+  aNumber,
   anyOf,
   array,
   aString,
@@ -162,6 +163,41 @@ describe('issues', () => {
                 message: 'expected String b, got undefined',
                 expected: 'b',
                 actual: undefined,
+              },
+            ],
+          ],
+        },
+      ],
+    ]);
+  });
+
+  it('prefixes nested union branch paths recursively', () => {
+    const schema = objectShape({ x: oneOf(aString(), oneOf(aNumber(), literal(true))) });
+
+    expect(validate(schema, { x: false })).to.match([
+      false,
+      [
+        {
+          path: ['x'],
+          code: 'union',
+          message: 'expected one of 2 rules, got 0 matches',
+          unionErrors: [
+            [{ path: ['x'], code: 'type', message: 'expected a string, got [object Boolean]' }],
+            [
+              {
+                path: ['x'],
+                code: 'union',
+                message: 'expected one of 2 rules, got 0 matches',
+                unionErrors: [
+                  [{ path: ['x'], code: 'type', message: 'expected a number, got [object Boolean]' }],
+                  [
+                    {
+                      path: ['x'],
+                      code: 'literal',
+                      message: 'expected Boolean true, got Boolean false',
+                    },
+                  ],
+                ],
               },
             ],
           ],

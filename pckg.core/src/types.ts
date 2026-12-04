@@ -250,7 +250,6 @@ export function serialize(value: unknown, seen: WeakSet<object> = new WeakSet())
     return Number.isNaN(value.getTime()) ? 'Invalid Date' : value.toISOString();
   }
   if (value instanceof RegExp) return value.toString();
-  if (value instanceof Error) return `${value.name}: ${value.message}`;
 
   if (seen.has(value)) return '[Circular]';
   seen.add(value);
@@ -260,6 +259,18 @@ export function serialize(value: unknown, seen: WeakSet<object> = new WeakSet())
     const arr: Json[] = [];
     for (let i = 0; i < value.length; i++) arr.push(serialize(value[i], seen));
     result = arr;
+  } else if (value instanceof Error) {
+    // `name` and `message` are non-enumerable, so include them explicitly and
+    // merge any own enumerable properties (e.g. `code`, `cause`).
+    const obj: { [key: string]: Json } = {
+      name: serialize(value.name, seen),
+      message: serialize(value.message, seen),
+    };
+    for (const key of Object.keys(value)) {
+      if (key === 'name' || key === 'message') continue;
+      obj[key] = serialize((value as any)[key], seen);
+    }
+    result = obj;
   } else {
     const obj: { [key: string]: Json } = {};
     for (const key of Object.keys(value)) obj[key] = serialize((value as any)[key], seen);
@@ -279,7 +290,8 @@ export const __typeRender: Record<__TypeOf, (value: any) => string> = {
   '[object Boolean]': (value: any) => `Boolean ${value}`,
   '[object Null]': () => `null`,
   '[object Undefined]': () => `undefined`,
-  '[object Date]': (value: any) => `Date ${value.toISOString()}`,
+  '[object Date]': (value: any) =>
+    `Date ${Number.isNaN(value.getTime()) ? 'Invalid Date' : value.toISOString()}`,
   '[object RegExp]': (value: any) => `RegExp ${value}`,
   '[object BigInt]': (value: any) => `BigInt ${value}`,
   '[object Symbol]': (value: any) => `Symbol ${value.toString()}`,

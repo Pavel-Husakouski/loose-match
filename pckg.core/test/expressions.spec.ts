@@ -173,6 +173,17 @@ describe('expression', () => {
       );
     });
 
+    it('re rejects stateful regexes at rule creation', () => {
+      expect(() => re(/a/g)).to.throw(
+        fnInstanceOf(Error, { message: 'stateful regex (/g or /y) is not supported' })
+      );
+      expect(() => re(/a/y)).to.throw(
+        fnInstanceOf(Error, { message: 'stateful regex (/g or /y) is not supported' })
+      );
+      expect(toFunction(re(/a/))('a')).to.match([true]);
+      expect(toFunction(re(/a/i))('A')).to.match([true]);
+    });
+
     it('factories validate their arguments', () => {
       expect(() => re(null as any)).to.throw(fnInstanceOf(Error, { message: 'rule must be a RegExp' }));
       expect(() => nullable(null as any)).to.throw(
@@ -197,6 +208,12 @@ describe('expression', () => {
         fnInstanceOf(Error, { message: 'argument must be a constructor function' })
       );
       expect(() => isPrototypedBy(42 as any)).to.throw(
+        fnInstanceOf(Error, { message: 'argument must be a constructor function' })
+      );
+      expect(() => instanceOf((() => {}) as any)).to.throw(
+        fnInstanceOf(Error, { message: 'argument must be a constructor function' })
+      );
+      expect(() => isPrototypedBy((() => {}) as any)).to.throw(
         fnInstanceOf(Error, { message: 'argument must be a constructor function' })
       );
     });

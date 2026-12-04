@@ -18,6 +18,13 @@ describe('strictEqual', () => {
     expect(validate(strictEqual(null), 'test')).to.match([false, [{ path: [], code: 'ref', message: 'expected strict equals null, got String test' }]]);
   });
 
+  it('strictEqual with invalid date', () => {
+    expect(validate(strictEqual(new Date(NaN)), 'x')).to.match([
+      false,
+      [{ path: [], code: 'ref', message: 'expected strict equals Date Invalid Date, got String x' }],
+    ]);
+  });
+
   it('strictEqual with primitive values', () => {
     expect(validate(strictEqual(5), 5)).to.match([true]);
     expect(validate(strictEqual(5), '5')).to.match([false, [{ path: [], code: 'ref', message: 'expected strict equals Number 5, got String 5' }]]);

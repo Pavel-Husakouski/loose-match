@@ -72,7 +72,22 @@ describe('serialize', () => {
     expect(serialize(Symbol('x'))).to.match('Symbol(x)');
   });
 
-  it('renders errors as name and message', () => {
-    expect(serialize(new TypeError('boom'))).to.match('TypeError: boom');
+  it('serializes errors structurally as name and message', () => {
+    expect(serialize(new TypeError('boom'))).to.match({ name: 'TypeError', message: 'boom' });
+    expect(serialize(new Error('nope'))).to.match({ name: 'Error', message: 'nope' });
+  });
+
+  it('merges own enumerable properties into a serialized error', () => {
+    const err = new Error('nope');
+    (err as any).code = 'E1';
+
+    expect(serialize(err)).to.match({ name: 'Error', message: 'nope', code: 'E1' });
+  });
+
+  it('guards cyclic errors', () => {
+    const err: any = new Error('nope');
+    err.self = err;
+
+    expect(serialize(err)).to.match({ name: 'Error', message: 'nope', self: '[Circular]' });
   });
 });

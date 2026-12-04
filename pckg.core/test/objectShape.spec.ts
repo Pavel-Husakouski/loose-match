@@ -1,4 +1,4 @@
-import { arrayOf, aString, literal, nullable, objectShape } from '../src/functions';
+import { aNumber, arrayOf, aString, literal, nullable, objectShape, oneOf, predicate } from '../src/functions';
 import { validate } from '../src';
 import { expect } from './@expect';
 
@@ -40,6 +40,24 @@ describe('object', () => {
     expect(validate(schema, 123)).to.match([false, [{ path: [], code: 'type', message: 'expected object, got Number 123' }]]);
     expect(validate(schema, [])).to.match([false, [{ path: [], code: 'type', message: 'expected object, got [object Array]' }]]);
     expect(validate(schema, undefined)).to.match([false, [{ path: [], code: 'type', message: 'expected object, got undefined' }]]);
+  });
+
+  it('objectShape with invalid date property', () => {
+    const schema = objectShape({ id: aString() });
+
+    expect(validate(schema, { id: new Date(NaN) })).to.match([
+      false,
+      [{ path: ['id'], code: 'type', message: 'expected a string, got [object Date]' }],
+    ]);
+  });
+
+  it('objectShape with invalid date against a literal', () => {
+    const schema = objectShape({ id: literal('x') });
+
+    expect(validate(schema, { id: new Date(NaN) })).to.match([
+      false,
+      [{ path: ['id'], code: 'literal', message: 'expected String x, got Date Invalid Date' }],
+    ]);
   });
 
   it('objectShape with literal string validation', () => {
@@ -142,6 +160,61 @@ describe('object', () => {
       false,
       [{ path: ['title', 1], code: 'type', message: 'expected a string, got [object Date]' }],
     ]);
+  });
+
+  it('prefixes nested oneOf union branch paths with the property path', () => {
+    const schema = objectShape({ x: oneOf(aString(), aNumber()) });
+
+    expect(validate(schema, { x: true })).to.match([
+      false,
+      [
+        {
+          path: ['x'],
+          code: 'union',
+          message: 'expected one of 2 rules, got 0 matches',
+          unionErrors: [
+            [{ path: ['x'], code: 'type', message: 'expected a string, got [object Boolean]' }],
+            [{ path: ['x'], code: 'type', message: 'expected a number, got [object Boolean]' }],
+          ],
+        },
+      ],
+    ]);
+  });
+
+  it('objectShape with an own hasOwnProperty key does not call it as a guard', () => {
+    const schema = objectShape({ hasOwnProperty: 1 } as any);
+
+    expect(validate(schema, {})).to.match([
+      false,
+      [{ path: ['hasOwnProperty'], code: 'literal', message: 'expected Number 1, got function hasOwnProperty' }],
+    ]);
+  });
+
+  it('objectShape supports a null-prototype schema object', () => {
+    const rule = Object.create(null);
+    rule.test = literal('value');
+
+    const schema = objectShape(rule as any);
+
+    expect(validate(schema, { test: 'value' })).to.match([true]);
+    expect(validate(schema, { test: 'other' })).to.match([
+      false,
+      [{ path: ['test'], code: 'literal', message: 'expected String value, got String other' }],
+    ]);
+  });
+
+  it('objectShape with a predicate under hasOwnProperty calls it once with the value', () => {
+    const calls: unknown[][] = [];
+    const pred = predicate((...args: unknown[]) => {
+      calls.push(args);
+
+      return args[0] === 5;
+    });
+
+    const schema = objectShape({ hasOwnProperty: pred } as any);
+
+    expect(validate(schema, { hasOwnProperty: 5 })).to.match([true]);
+    expect(calls).to.match([[5]]);
   });
 
   it('objectShape with nested objects', () => {

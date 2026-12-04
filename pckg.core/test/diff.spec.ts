@@ -4,8 +4,11 @@ import {
   aString,
   arrayOf,
   diffOf,
+  instanceOf,
   literal,
   nullable,
+  nullish,
+  objectShape,
   oneOf,
   optional,
   re,
@@ -91,6 +94,15 @@ describe('diffOf', () => {
     );
   });
 
+  it('renders a concrete expected and actual for instanceOf with an extra rule', () => {
+    const schema = instanceOf(Error, { message: re(/x/) });
+    const actual = new Error('nope');
+
+    expect(diffOf(schema, actual, failuresOf(schema, actual))).to.match(
+      'message\n- expected: /x/\n+ actual: nope'
+    );
+  });
+
   it('marks a leaf nullable/optional segment with ?', () => {
     const nullableSchema = { id: nullable(aNumber()) };
     expect(diffOf(nullableSchema, { id: 'x' }, failuresOf(nullableSchema, { id: 'x' }))).to.match(
@@ -99,6 +111,25 @@ describe('diffOf', () => {
 
     const optionalSchema = { id: optional(aNumber()) };
     expect(diffOf(optionalSchema, { id: 'x' }, failuresOf(optionalSchema, { id: 'x' }))).to.match(
+      'id?\n- expected: <number>\n+ actual: x'
+    );
+  });
+
+  it('does not strip a real field named nullable/optional/nullish', () => {
+    for (const key of ['nullable', 'optional', 'nullish'] as const) {
+      const schema = objectShape({ a: { [key]: 'x' } } as any);
+      const actual = { a: { [key]: 'y' } };
+
+      expect(diffOf(schema, actual, failuresOf(schema, actual))).to.match(
+        `a.${key}\n- expected: x\n+ actual: y`
+      );
+    }
+  });
+
+  it('still pierces a real nullish wrapper and marks the segment with ?', () => {
+    const schema = { id: nullish(aNumber()) };
+
+    expect(diffOf(schema, { id: 'x' }, failuresOf(schema, { id: 'x' }))).to.match(
       'id?\n- expected: <number>\n+ actual: x'
     );
   });

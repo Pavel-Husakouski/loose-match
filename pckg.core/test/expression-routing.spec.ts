@@ -1,7 +1,7 @@
 import { describe, it } from 'mocha';
 import { aNumber as mainANumber, aString as mainAString, instanceOf } from '../src/functions';
 import { AssertionError, functions, match, validate } from '../src';
-import { aString, objectShape } from '../src/expressions';
+import { aNumber, aString, objectShape } from '../src/expressions';
 import { expect } from './@expect';
 
 function captured(fn: () => void): any {
@@ -50,6 +50,24 @@ describe('expression routing', () => {
         false,
         [{ path: [], code: 'type', message: 'expected a string, got [object Number]' }],
       ]);
+    });
+
+    it('still resolves a bare FunctionRule through validate and match().with()', () => {
+      expect(validate(mainANumber(), 42)).to.match([true]);
+      match(42).with(mainANumber());
+    });
+
+    it('still validates all-expression and all-function raw trees', () => {
+      expect(validate({ a: aString(), b: aNumber() }, { a: 'x', b: 1 })).to.match([true]);
+      expect(validate({ a: mainAString(), b: mainANumber() }, { a: 'x', b: 1 })).to.match([true]);
+    });
+
+    it('rejects a raw tree mixing an expression and a function rule instead of silently misvalidating', () => {
+      // Out of contract (the type excludes FunctionRule from an expression tree);
+      // reachable via `as any`/plain JS, so fail loudly rather than validating .type/.args.
+      expect(() => validate({ a: aString(), b: mainANumber() } as any, { a: 'x', b: 1 })).to.throw(
+        instanceOf(Error, { message: 'bare functions are not supported by expressions' })
+      );
     });
   });
 
