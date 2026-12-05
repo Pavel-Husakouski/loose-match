@@ -66,11 +66,10 @@ const Bearer = re(/Bearer /);
 
 ## Known issues
 
-- **A7 — cyclic/deep schemas stack-overflow.** No cycle/depth guard in schema conversion and
+- **cyclic/deep schemas stack-overflow.** No cycle/depth guard in schema conversion and
   rendering (`__toExpression`, `expectedOf`, `diffOf`, `serialize`); a self-referencing or very
   deep schema throws `RangeError` instead of a clean error.
-- **A13 — unsound `Infer` for predicate schemas under `strictFunctionTypes: false`.**
+- **unsound `Infer` for predicate schemas under `strictFunctionTypes: false`.**
   `Infer<{ id: (value: string) => boolean }>` is `{ id: string }` (function backend) vs
   `{ id: never }` (expression backend); the unsound result is codified in `pckg.test.loose`.
-- **A33 — `-0` collapses to `0` in diff messages.** `serialize` keeps `-0` as a number, but the diff
-  `render` (`expressions.ts`) stringifies via `JSON.stringify`, so `-0` and `0` look identical in `diffOf`.
+- **`-0` collapses to `0`**
