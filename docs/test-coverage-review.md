@@ -124,14 +124,14 @@ tested. *flags: error-handling, match/validate.*
 `isPrototypedBy(42)`, `predicate(42)`, and exactly-one-arg boundaries are unasserted.
 *flags: error-handling, functionality.*
 
-- [ ] open A23 — Conformance is equivalence, not an oracle — `conformance.spec.ts` compares `expr` vs `fn`
+- [x] fixed A23 — Conformance is equivalence, not an oracle — `conformance.spec.ts` compares `expr` vs `fn`
 (both delegate 1:1, so shared bugs pass); drift guard checks `cases ⊆ exports` not the reverse;
 `.to.match` is loose (extra keys ignored). *flags: functionality, composition.*
 
-- [ ] open A24 — loose/strict are near-duplicates — byte-identical except `@declaration.spec.ts:665`
+- [x] ignored A24 — loose/strict are near-duplicates — byte-identical except `@declaration.spec.ts:665`
 (`{id:string}` vs `{id:never}`); strict adds no other strict flags. *flags: package/build, typing.*
 
-- [ ] open A25 — ESM package never type-checks — `pckg.test.esm` is JS-only, no `.d.ts` assertion, no
+- [x] ignored A25 — ESM package never type-checks — `pckg.test.esm` is JS-only, no `.d.ts` assertion, no
 `nodeNext`/`exports` resolution check (all consumers use legacy `moduleResolution:node`).
 *flag: package/build.*
 
