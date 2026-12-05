@@ -199,6 +199,20 @@ describe('literal', () => {
     expect(validate(schema, 1)).to.match([false, [{ path: [], code: 'type', message: `expected a date, got [object Number]` }]]);
   });
 
+  it('date, invalid Date is supported (value and schema)', () => {
+    const invalid = new Date(NaN);
+
+    // value: aDate() accepts any Date, including an invalid one
+    expect(validate(aDate(), invalid)).to.match([true]);
+
+    // schema: literal(invalidDate) matches another invalid Date, not a valid one
+    expect(validate(literal(invalid), new Date(NaN))).to.match([true]);
+    expect(validate(literal(invalid), new Date(0))).to.match([false, [{ path: [], code: 'literal' }]]);
+
+    // a valid-date literal does not match an invalid Date value
+    expect(validate(literal(new Date(0)), invalid)).to.match([false, [{ path: [], code: 'literal' }]]);
+  });
+
   it('boolean', () => {
     const schema = aBoolean();
 

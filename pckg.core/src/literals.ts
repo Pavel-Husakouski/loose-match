@@ -125,7 +125,11 @@ function __literalIs(a: any, b: any): boolean {
   }
 
   if (__typeOf(a) === '[object Date]' && __typeOf(b) === '[object Date]') {
-    return a.getTime() === b.getTime();
+    const at = a.getTime();
+    const bt = b.getTime();
+    // Invalid Dates (`getTime()` === NaN) are mutually equal: `NaN !== NaN` would
+    // otherwise make `literal(invalidDate)` never match a different invalid Date.
+    return (Number.isNaN(at) && Number.isNaN(bt)) || at === bt;
   }
 
   if (__typeOf(a) === '[object RegExp]' && __typeOf(b) === '[object RegExp]') {
