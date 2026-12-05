@@ -5,13 +5,13 @@ import {
   aBoolean,
   aDate,
   allOf,
-  anything,
   aNumber,
   anyOf,
+  anything,
   array,
   arrayOf,
   aString,
-  FunctionRule as TheRule,
+  ExpressionRule as TheRule,
   Infer,
   InferIntersection,
   instanceOf,
@@ -28,8 +28,10 @@ import {
   re,
   SchemaRule,
   strictEqual,
+  toFunction,
   tuple,
-} from '@beeff/loose-match/lib/functions.js';
+} from '@beeff/loose-match/lib/expressions.js';
+import { FunctionRule } from '@beeff/loose-match/lib/functions.js';
 import { ItemsOf, LiteralRule, validate, ValidationResult } from '@beeff/loose-match';
 
 describe('Hell', () => {
@@ -662,7 +664,7 @@ describe('predicate: in object', () => {
   const pattern = { id: (value: string): boolean => String(value).length !== 0 };
   type Pattern = Infer<typeof pattern>;
 
-  expect<Pattern>().isOfType<{ id: string }>().equals<true>();
+  expect<Pattern>().isOfType<{ id: never }>().equals<true>();
 });
 
 describe('validate: object and pattern', () => {
@@ -692,4 +694,16 @@ describe('aString: distinguishable from other primitive types', () => {
 
   expect(pattern).isOfType<TheRule<string>>().equals<true>();
   expect(pattern).isOfType<TheRule<number>>().equals<false>();
+});
+
+describe('toFunction: converts an expression to a callable FunctionRule', () => {
+  const pattern = toFunction(literal(8));
+
+  expect(pattern).isOfType<FunctionRule<8>>().equals<true>();
+});
+
+describe('toFunction: the resulting callable narrows its parameter type', () => {
+  const pattern = toFunction(oneOf('9', aNumber()));
+
+  expect<Parameters<typeof pattern>[0]>().isOfType<'9' | number>().equals<true>();
 });

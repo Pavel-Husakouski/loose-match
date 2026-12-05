@@ -119,7 +119,7 @@ export type Infer<T> = T extends LiteralTypes
 /**
  * A intersection of schema rule types
  */
-export type InferIntersection<T> = T extends [infer First, ...infer Rest]
+export type InferIntersection<T> = T extends readonly [infer First, ...infer Rest]
   ? First extends SchemaRule<infer U>
     ? Rest extends any[]
       ? Infer<U> & InferIntersection<Rest>
@@ -443,27 +443,27 @@ export function objectLike<T>(rule: NarrowProps<T> & object): ExpressionRule<Inf
 
 class __tuple<T> extends __Exp<T> {
   constructor(
-    readonly args: [SchemaRule<any>[]],
+    readonly args: [readonly SchemaRule<any>[]],
     readonly type = 'tuple' as const
   ) {
     super();
   }
 }
 
-export function tuple<T>(items: Narrow<T> & SchemaRule<any>[]): ExpressionRule<Infer<T>> {
+export function tuple<T>(items: Narrow<T> & readonly SchemaRule<any>[]): ExpressionRule<Infer<T>> {
   return new __tuple<Infer<T>>([items]);
 }
 
 class __array<T> extends __Exp<T> {
   constructor(
-    readonly args: [SchemaRule<any>[]],
+    readonly args: [readonly SchemaRule<any>[]],
     readonly type = 'array' as const
   ) {
     super();
   }
 }
 
-export function array<T>(items: Narrow<T> & SchemaRule<any>[]): ExpressionRule<Infer<ItemsOf<T>>[]> {
+export function array<T>(items: Narrow<T> & readonly SchemaRule<any>[]): ExpressionRule<Infer<ItemsOf<T>>[]> {
   return new __array<Infer<ItemsOf<T>>[]>([items]);
 }
 

@@ -86,7 +86,7 @@ function __props<T extends ObjectRule<any> = ObjectRule<any>>(value: unknown, sc
   return __valid;
 }
 
-function __tupleExact<T extends SchemaRule<T>[]>(items: T): FunctionRule<Infer<T>> {
+function __tupleExact<T extends readonly SchemaRule<T>[]>(items: T): FunctionRule<Infer<T>> {
   const rules = items.map(__toFunction);
 
   return function __tupleIs(value: unknown) {
@@ -121,7 +121,7 @@ function __elements(value: Array<any>, rules: FunctionRule<any>[]) {
   return __valid;
 }
 
-function __arrayExact<T extends SchemaRule<T>[]>(items: T): FunctionRule<Infer<T>> {
+function __arrayExact<T extends readonly SchemaRule<T>[]>(items: T): FunctionRule<Infer<T>> {
   const rules = items.map(__toFunction);
 
   return function __arrayIs(value: unknown) {
@@ -146,14 +146,14 @@ function __arrayExact<T extends SchemaRule<T>[]>(items: T): FunctionRule<Infer<T
 /**
  * A rule - a tuple with positionally fixed items, every item must match the corresponding rule
  */
-export function tuple<T>(items: Narrow<T> & SchemaRule<any>[]): FunctionRule<Infer<T>> {
+export function tuple<T>(items: Narrow<T> & readonly SchemaRule<any>[]): FunctionRule<Infer<T>> {
   return __tupleExact(items) as FunctionRule<Infer<T>>;
 }
 
 /**
  * A rule - an array with positionally fixed items, every item must match the corresponding rule
  */
-export function array<T>(items: Narrow<T> & SchemaRule<any>[]): FunctionRule<Infer<ItemsOf<T>>[]> {
+export function array<T>(items: Narrow<T> & readonly SchemaRule<any>[]): FunctionRule<Infer<ItemsOf<T>>[]> {
   return __arrayExact(items) as FunctionRule<Infer<ItemsOf<T>>[]>;
 }
 

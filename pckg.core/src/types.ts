@@ -47,7 +47,7 @@ export type LiteralRule<T> = T extends LiteralTypes ? T : never;
 /**
  * Infer the item type of an array
  */
-export type ItemsOf<T> = T extends (infer P)[] ? P : never;
+export type ItemsOf<T> = T extends readonly (infer P)[] ? P : never;
 
 export type AtLeastTwoItems<T extends any> = [T, T, ...T[]];
 
