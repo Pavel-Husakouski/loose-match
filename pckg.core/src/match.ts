@@ -78,7 +78,14 @@ export function match(actual: unknown) {
       const { message, expected } = diffMessage(schema, actual, issues);
       const exception = fn ? fn({ message, actual, schema }) : null;
 
-      throw exception || new AssertionError(message, actual, expected, issues);
+      // A falsy return from the callback suppresses the failure; a returned Error
+      // is thrown as-is, while any other truthy value falls back to the default
+      // AssertionError instead of being thrown raw.
+      if (fn && !exception) {
+        return;
+      }
+
+      throw exception instanceof Error ? exception : new AssertionError(message, actual, expected, issues);
     },
   };
 }

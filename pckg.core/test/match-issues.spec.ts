@@ -51,6 +51,51 @@ describe('match issues', () => {
   it('does not throw on a successful match', () => {
     match(42).with(aNumber());
   });
+
+  describe('with a failure callback', () => {
+    it('suppresses the throw when the callback returns a falsy value', () => {
+      match(42).with(aString(), () => false);
+      match(42).with(aString(), () => '');
+      match(42).with(aString(), () => 0);
+      match(42).with(aString(), () => null);
+      match(42).with(aString(), () => undefined);
+      match(42).with(aString(), () => NaN);
+    });
+
+    it('throws the default AssertionError when the callback returns a truthy non-Error', () => {
+      const err = captured(() => match(42).with(aString(), () => 'custom' as any));
+
+      expect(err).to.match(instanceOf(AssertionError));
+      if (typeof err === 'string') {
+        throw new AssertionError('callback return was thrown raw', err, undefined);
+      }
+    });
+
+    it('throws the returned Error as-is', () => {
+      const err = captured(() => match(42).with(aString(), () => new Error('custom')));
+
+      expect(err).to.match(instanceOf(Error));
+      expect(err.message).to.match('custom');
+      if (err instanceof AssertionError) {
+        throw new AssertionError('returned Error was replaced by AssertionError', err, undefined);
+      }
+    });
+
+    it('still throws an AssertionError when no callback is supplied', () => {
+      const err = captured(() => match(42).with(aString()));
+
+      expect(err).to.match(instanceOf(AssertionError));
+    });
+
+    it('throws a callback-supplied AssertionError as-is', () => {
+      const err = captured(() =>
+        match(42).with(aString(), ({ message, actual, schema }) => new AssertionError(message, actual, schema))
+      );
+
+      expect(err).to.match(instanceOf(AssertionError));
+      expect(err.actual).to.match(42);
+    });
+  });
 });
 
 describe('validate', () => {
