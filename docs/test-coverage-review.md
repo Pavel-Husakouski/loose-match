@@ -93,32 +93,32 @@ A clean checkout can't run core's type-check (`@infer-nested-array.repro.ts` imp
 
 ### Medium
 
-- [ ] open A16 — `diffOf` path format inserts a dot before every bracket — `formatPath` always joins
+- [x] fixed A16 — `diffOf` path format inserts a dot before every bracket — `formatPath` always joins
 with `.` (`expressions.ts:1077-1083`), yielding `[0].[2]`, `list.[1]`. *flags: serialize/diff, composition.*
 
-- [ ] open A17 — `expectedOf(arrayOf(x,{length}))` drops the length option (`expressions.ts:989-993`).
+- [x] fixed A17 — `expectedOf(arrayOf(x,{length}))` drops the length option (`expressions.ts:989-993`).
 *flags: serialize/diff, composition.*
 
-- [ ] open A18 — Boxed primitives accepted inconsistently — `aString`/`aNumber`/`aBoolean`/`aBigInt`
+- [x] fixed A18 — Boxed primitives accepted inconsistently — `aString`/`aNumber`/`aBoolean`/`aBigInt`
 match `new String`/`new Number`/… (via `__typeOf`), while `literal` rejects them (message
 `expected String x, got String x`), and boxed values as schemas hit `'hell knows'`.
 No-coercion contract unenforced for wrappers. *flag: coercion.*
 
-- [ ] open A19 — Cross-realm inconsistency — `literal`/`serialize` use realm-sensitive `instanceof`, type
+- [x] fixed A19 — Cross-realm inconsistency — `literal`/`serialize` use realm-sensitive `instanceof`, type
 dispatch uses realm-safe `__typeOf`; function `re()` guards with `instanceof RegExp`
 (`literals.ts:90`) vs expression `re()` `__typeOf` (`expressions.ts:337`). Cross-realm
 Date/RegExp/Error serialize to `{}`. *flags: coercion, error-handling.*
 
-- [ ] open A20 — `match().with(fn)` falsy/non-Error return semantics —
+- [x] fixed A20 — `match().with(fn)` falsy/non-Error return semantics —
 `throw exception || new AssertionError(...)` (`match.ts:53`): fn can't return falsy to suppress,
 a truthy non-Error is thrown raw, fn throwing propagates raw. Only "fn returns AssertionError" is
 tested. *flags: error-handling, match/validate.*
 
-- [ ] open A21 — `validate(() => undefined)` / `(() => true)` return non-`ValidationResult`
+- [x] fixed A21 — `validate(() => undefined)` / `(() => true)` return non-`ValidationResult`
 (undefined/true), violating the contract; malformed rules crash `match` via destructuring.
 *flag: robustness.*
 
-- [ ] open A22 — Function-API `__assert` guards untested — only expression-side guards and
+- [x] fixed A22 — Function-API `__assert` guards untested — only expression-side guards and
 `allOf`/`oneOf`/`anyOf` zero-args are tested; `objectShape(null)`, `objectLike(undefined)`,
 `nullish(null)`, `optional(undefined)`, `nullable(null)`, `re(42)`, `instanceOf(42)`,
 `isPrototypedBy(42)`, `predicate(42)`, and exactly-one-arg boundaries are unasserted.
