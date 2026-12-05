@@ -72,3 +72,5 @@ const Bearer = re(/Bearer /);
 - **A13 — unsound `Infer` for predicate schemas under `strictFunctionTypes: false`.**
   `Infer<{ id: (value: string) => boolean }>` is `{ id: string }` (function backend) vs
   `{ id: never }` (expression backend); the unsound result is codified in `pckg.test.loose`.
+- **A33 — `-0` collapses to `0` in diff messages.** `serialize` keeps `-0` as a number, but the diff
+  `render` (`expressions.ts`) stringifies via `JSON.stringify`, so `-0` and `0` look identical in `diffOf`.
