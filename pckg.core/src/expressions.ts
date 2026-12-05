@@ -376,10 +376,7 @@ export function instanceOf<T, S extends ObjectRule<any> = ObjectRule<any>>(
   ctor: abstract new (...args: any[]) => T,
   extraRule?: S
 ): ExpressionRule<T & Infer<S>> {
-  __assert(
-    __typeOf(ctor) === '[object Function]' && ctor.prototype != null,
-    'argument must be a constructor function'
-  );
+  __assert(__typeOf(ctor) === '[object Function]' && ctor.prototype != null, 'argument must be a constructor function');
 
   return new __instanceOf<T & Infer<S>>(extraRule == null ? [ctor] : [ctor, extraRule]);
 }
@@ -394,10 +391,7 @@ class __isPrototypedBy<T> extends __Exp<T> {
 }
 
 export function isPrototypedBy<T>(ctor: abstract new (...args: any[]) => T): ExpressionRule<T> {
-  __assert(
-    __typeOf(ctor) === '[object Function]' && ctor.prototype != null,
-    'argument must be a constructor function'
-  );
+  __assert(__typeOf(ctor) === '[object Function]' && ctor.prototype != null, 'argument must be a constructor function');
 
   return new __isPrototypedBy<T>([ctor]);
 }
@@ -486,6 +480,9 @@ export function arrayOf<T>(rule: Narrow<T>, options?: { length: number }): Expre
   return new __arrayOf<Infer<T>[]>(options == null ? [rule] : [rule, options]);
 }
 
+/**
+ * @internal
+ */
 export function __isExpression(value: any): value is ExpressionRule<any> {
   return value instanceof __Exp;
 }
@@ -1096,12 +1093,7 @@ function walkExpected(tree: unknown, path: PropertyKey[]): { value: unknown; nul
 
     // An arrayOf descriptor is materialized as a single-element array; treat it as a
     // template when a numeric segment points past its only slot.
-    if (
-      Array.isArray(current) &&
-      typeof segment === 'number' &&
-      segment >= current.length &&
-      current.length === 1
-    ) {
+    if (Array.isArray(current) && typeof segment === 'number' && segment >= current.length && current.length === 1) {
       current = current[0];
       continue;
     }
@@ -1119,8 +1111,7 @@ function walkExpected(tree: unknown, path: PropertyKey[]): { value: unknown; nul
 
 function formatPath(path: PropertyKey[], nullable: Set<number> = new Set()): string {
   return path.reduce<string>((acc, segment, i) => {
-    const rendered =
-      typeof segment === 'number' ? `[${segment}]` : acc ? `.${String(segment)}` : String(segment);
+    const rendered = typeof segment === 'number' ? `[${segment}]` : acc ? `.${String(segment)}` : String(segment);
     const joined = `${acc}${rendered}`;
     return nullable.has(i) ? `${joined}?` : joined;
   }, '');
