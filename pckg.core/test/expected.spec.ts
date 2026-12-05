@@ -60,6 +60,15 @@ describe('expectedOf', () => {
     expect(expectedOf(array([aString(), aString()]))).to.match(['<string>', '<string>']);
   });
 
+  it('reflects an arrayOf length option, keeping the no-length template', () => {
+    expect(expectedOf(arrayOf(aString(), { length: 2 }))).to.match(['<string>', '<string>']);
+    expect(expectedOf(arrayOf(objectShape({ id: aNumber() }), { length: 2 }))).to.match([
+      { id: '<number>' },
+      { id: '<number>' },
+    ]);
+    expect(expectedOf(arrayOf(aString()))).to.match(['<string>']);
+  });
+
   it('renders unions as tagged objects', () => {
     expect(expectedOf(oneOf('9', aNumber()))).to.match({ oneOf: ['9', '<number>'] });
     expect(expectedOf(allOf({ id: '5' }, { age: 8 }))).to.match({ allOf: [{ id: '5' }, { age: 8 }] });

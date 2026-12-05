@@ -1022,6 +1022,10 @@ const ExpectedRenderer = new (class implements ExpressionVisitor<unknown> {
   arrayOf(schema: SchemaRule<any>, options?: { length: number }): Expected {
     const expression = __toExpression(schema);
 
+    if (options?.length != null) {
+      return Array.from({ length: options.length }, () => expression.accept(this));
+    }
+
     return [expression.accept(this)];
   }
 })();

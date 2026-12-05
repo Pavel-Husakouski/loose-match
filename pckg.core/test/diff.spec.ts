@@ -73,6 +73,15 @@ describe('diffOf', () => {
     );
   });
 
+  it('renders a nested per-element mismatch for arrayOf with a length', () => {
+    const schema = arrayOf(objectShape({ id: aNumber() }), { length: 2 });
+    const actual = [{ id: 1 }, { id: 'x' }];
+
+    expect(diffOf(schema, actual, failuresOf(schema, actual))).to.match(
+      '[1].id\n- expected: <number>\n+ actual: x'
+    );
+  });
+
   it('renders a mixed path with dots and brackets', () => {
     const schema = { a: { b: arrayOf({ c: aNumber() }) } };
     const actual = { a: { b: [{ c: 1 }, { c: 'x' }] } };
