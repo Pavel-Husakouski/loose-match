@@ -156,8 +156,8 @@ symbols. *flag: typing.*
 - [x] fixed A30 — `aDate()` accepts Invalid Date (checks `[object Date]` only) — root enabler of A1;
 semantics pinned: Invalid Date supported in value (`aDate`) and schema (`literal`). *flag: functionality.*
 
-- [ ] open A31 — `strictEqual(NaN)` never matches (=== semantics) and `strictEqual(0)` vs `-0` matches —
-asymmetric with `literal(NaN)` (which matches). *flag: coercion.*
+- [x] fixed A31 — `strictEqual(NaN)` now matches (NaN special-cased); `0` vs `-0` match by design —
+no signed-zero support; consistent with `literal`. *flag: coercion.*
 
 - [ ] open A32 — `formatIssues` path syntax differs from `diffOf` — `[id] [0]` vs `id[0]`.
 *flags: issue-shape, error-handling.*
