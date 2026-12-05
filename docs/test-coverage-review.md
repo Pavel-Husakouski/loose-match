@@ -147,7 +147,7 @@ no guard. *flag: package/build.*
 `as const` works, `const s=[aNumber(),aString()] as const; array(s)` is a compile error.
 *flag: typing.*
 
-- [ ] open A29 — Type-level: symbol literal schemas rejected by union combinators — `SchemaInput` excludes
+- [x] fixed A29 — Type-level: symbol literal schemas rejected by union combinators — `SchemaInput` excludes
 `symbol` (`types.ts:93`), so `anyOf(sym1,sym2)` fails, though `literal(sym)`/`__isLiteral` support
 symbols. *flag: typing.*
 
@@ -159,7 +159,7 @@ semantics pinned: Invalid Date supported in value (`aDate`) and schema (`literal
 - [x] fixed A31 — `strictEqual(NaN)` now matches (NaN special-cased); `0` vs `-0` match by design —
 no signed-zero support; consistent with `literal`. *flag: coercion.*
 
-- [ ] open A32 — `formatIssues` path syntax differs from `diffOf` — `[id] [0]` vs `id[0]`.
+- [x] fixed A32 — `formatIssues` path syntax differs from `diffOf` — `[id] [0]` vs `id[0]`.
 *flags: issue-shape, error-handling.*
 
 - [x] fixed A33 — `serialize` silent data loss — sparse holes→`'undefined'` and symbol keys fixed; `-0`
@@ -168,9 +168,8 @@ collapse in diff `render` left as known issue. *flags: serialize/diff, robustnes
 - [x] fixed A34 — Hostile getters/Proxies propagate raw throws before any user predicate (throwing
 `Symbol.toStringTag`, Proxy `get`/`getPrototypeOf`, revoked Proxy). *flag: robustness.*
 
-- [ ] open A35 — Dead test files — `@infer-nested-array.repro.ts` doesn't match `*.spec.ts` (never runs)
-and tests stale `lib/`; `life-examples.spec.ts` is entirely `xdescribe` (skipped) and would cover
-A1/A5/A17/A16 if enabled. *flags: typing, composition.*
+- [x] fixed A35 — Dead test files — `@infer-nested-array.repro.ts` deleted (dead, tested stale `lib/`);
+`life-examples.spec.ts` left as `xdescribe` (user-managed). *flags: typing, composition.*
 
 ## B. Coverage gaps without confirmed bugs
 
