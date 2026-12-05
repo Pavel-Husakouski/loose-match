@@ -181,7 +181,15 @@ export function __isArray(schema: unknown): schema is any[] {
  * @internal
  */
 export function __typeOf(v: any): __TypeOf {
-  return Object.prototype.toString.call(v) as __TypeOf;
+  try {
+    return Object.prototype.toString.call(v) as __TypeOf;
+  } catch {
+    // `Object.prototype.toString` reads `Symbol.toStringTag`, which may be a
+    // throwing getter, and it traverses Proxy get traps; a revoked Proxy also
+    // throws. Report a neutral type instead of letting a hostile value abort
+    // validation with its own raw error.
+    return '[object Object]';
+  }
 }
 
 const __boxedPrimitiveTypes: ReadonlySet<__TypeOf> = new Set<__TypeOf>([
