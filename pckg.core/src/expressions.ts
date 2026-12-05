@@ -3,6 +3,7 @@ import * as Lit from './literals.js';
 import { __assert } from './assert.js';
 import {
   __isArray,
+  __isBoxedPrimitive,
   __isError,
   __isLiteral,
   __isObject,
@@ -513,6 +514,11 @@ export function __toExpression<T extends SchemaRule<any>>(schema: T): Expression
   }
   if (__isObject(schema)) {
     return objectShape(schema) as ExpressionRule<Infer<T>>;
+  }
+  if (__isBoxedPrimitive(schema)) {
+    throw new Error(
+      'boxed primitives are not supported as schemas; use aString()/aNumber()/aBoolean()/aBigInt() or literal()'
+    );
   }
 
   throw new Error('hell knows');

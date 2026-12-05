@@ -414,6 +414,14 @@ describe('expression', () => {
       expect(() => __toExpression(exotic as any)).to.throw(fnInstanceOf(Error, { message: 'hell knows' }));
       expect(() => Fn.__toFunction(exotic as any)).to.throw(fnInstanceOf(Error, { message: 'hell knows' }));
     });
+
+    it('rejects boxed primitives as schemas with a clear error', () => {
+      const message =
+        'boxed primitives are not supported as schemas; use aString()/aNumber()/aBoolean()/aBigInt() or literal()';
+
+      expect(() => __toExpression(new String('x') as any)).to.throw(fnInstanceOf(Error, { message }));
+      expect(() => Fn.__toFunction(new String('x') as any)).to.throw(fnInstanceOf(Error, { message }));
+    });
   });
 
   describe('inference canaries', () => {

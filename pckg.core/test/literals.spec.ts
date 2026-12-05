@@ -1,5 +1,5 @@
 import { describe, it } from 'mocha';
-import { aBigInt, aBoolean, aDate, aNumber, aString, literal, re } from '../src/functions';
+import { aBigInt, aBoolean, aDate, aNumber, aString, instanceOf, literal, re } from '../src/functions';
 import { validate } from '../src';
 import { expect } from './@expect';
 
@@ -206,6 +206,50 @@ describe('literal', () => {
     const schema = aBigInt();
 
     expect(validate(schema, 1)).to.match([false, [{ path: [], code: 'type', message: `expected a bigint, got [object Number]` }]]);
+  });
+
+  it('aString rejects a boxed string', () => {
+    expect(validate(aString(), new String('x'))).to.match([
+      false,
+      [{ path: [], code: 'type', message: `expected a string, got [object String]` }],
+    ]);
+  });
+
+  it('aNumber rejects a boxed number', () => {
+    expect(validate(aNumber(), new Number(1))).to.match([
+      false,
+      [{ path: [], code: 'type', message: `expected a number, got [object Number]` }],
+    ]);
+  });
+
+  it('aBoolean rejects a boxed boolean', () => {
+    expect(validate(aBoolean(), new Boolean(true))).to.match([
+      false,
+      [{ path: [], code: 'type', message: `expected a boolean, got [object Boolean]` }],
+    ]);
+  });
+
+  it('aBigInt rejects a boxed bigint', () => {
+    expect(validate(aBigInt(), Object(1n))).to.match([
+      false,
+      [{ path: [], code: 'type', message: `expected a bigint, got [object BigInt]` }],
+    ]);
+  });
+
+  it('literal distinguishes a boxed string from its primitive', () => {
+    expect(validate(literal('x'), new String('x'))).to.match([
+      false,
+      [{ path: [], code: 'literal', message: `expected String x, got String [boxed] x` }],
+    ]);
+  });
+
+  it('throws a clear error for a boxed primitive used as a schema', () => {
+    expect(() => validate(new String('x') as any, 'x')).to.throw(
+      instanceOf(Error, {
+        message:
+          'boxed primitives are not supported as schemas; use aString()/aNumber()/aBoolean()/aBigInt() or literal()',
+      })
+    );
   });
 
   it('re', () => {

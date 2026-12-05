@@ -1,6 +1,7 @@
 import {
   __invalid,
   __isArray,
+  __isBoxedPrimitive,
   __isError,
   __isLiteral,
   __isObject,
@@ -483,6 +484,11 @@ export function __toFunction<T extends SchemaRule<any>>(schema: T): FunctionRule
   }
   if (__isObject(schema)) {
     return __objectShape(schema) as FunctionRule<Infer<T>>;
+  }
+  if (__isBoxedPrimitive(schema)) {
+    throw new Error(
+      'boxed primitives are not supported as schemas; use aString()/aNumber()/aBoolean()/aBigInt() or literal()'
+    );
   }
 
   throw new Error('hell knows');

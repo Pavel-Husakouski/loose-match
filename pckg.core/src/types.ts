@@ -184,6 +184,23 @@ export function __typeOf(v: any): __TypeOf {
   return Object.prototype.toString.call(v) as __TypeOf;
 }
 
+const __boxedPrimitiveTypes: ReadonlySet<__TypeOf> = new Set<__TypeOf>([
+  '[object String]',
+  '[object Number]',
+  '[object Boolean]',
+  '[object BigInt]',
+  '[object Symbol]',
+]);
+
+/**
+ * @internal
+ * True for wrapper objects such as `new String('x')` or `Object(1n)`, which
+ * `Object.prototype.toString` reports exactly like their primitive forms.
+ */
+export function __isBoxedPrimitive(value: unknown): boolean {
+  return typeof value === 'object' && value !== null && __boxedPrimitiveTypes.has(__typeOf(value));
+}
+
 /**
  * @internal
  */
@@ -307,15 +324,15 @@ export function serialize(value: unknown, seen: WeakSet<object> = new WeakSet())
  * @internal
  */
 export const __typeRender: Record<__TypeOf, (value: any) => string> = {
-  '[object String]': (value: any) => `String ${value}`,
-  '[object Number]': (value: any) => `Number ${value}`,
-  '[object Boolean]': (value: any) => `Boolean ${value}`,
+  '[object String]': (value: any) => `String ${__isBoxedPrimitive(value) ? '[boxed] ' : ''}${value}`,
+  '[object Number]': (value: any) => `Number ${__isBoxedPrimitive(value) ? '[boxed] ' : ''}${value}`,
+  '[object Boolean]': (value: any) => `Boolean ${__isBoxedPrimitive(value) ? '[boxed] ' : ''}${value}`,
   '[object Null]': () => `null`,
   '[object Undefined]': () => `undefined`,
   '[object Date]': (value: any) =>
     `Date ${Number.isNaN(value.getTime()) ? 'Invalid Date' : value.toISOString()}`,
   '[object RegExp]': (value: any) => `RegExp ${value}`,
-  '[object BigInt]': (value: any) => `BigInt ${value}`,
+  '[object BigInt]': (value: any) => `BigInt ${__isBoxedPrimitive(value) ? '[boxed] ' : ''}${value}`,
   '[object Symbol]': (value: any) => `Symbol ${value.toString()}`,
   '[object Object]': () => `[object Object]`,
   '[object Error]': (value: any) => `${value.name} ${value.message}`,
