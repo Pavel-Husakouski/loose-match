@@ -1109,8 +1109,9 @@ function walkExpected(tree: unknown, path: PropertyKey[]): { value: unknown; nul
 
 function formatPath(path: PropertyKey[], nullable: Set<number> = new Set()): string {
   return path.reduce<string>((acc, segment, i) => {
-    const rendered = typeof segment === 'number' ? `[${segment}]` : String(segment);
-    const joined = acc ? `${acc}.${rendered}` : rendered;
+    const rendered =
+      typeof segment === 'number' ? `[${segment}]` : acc ? `.${String(segment)}` : String(segment);
+    const joined = `${acc}${rendered}`;
     return nullable.has(i) ? `${joined}?` : joined;
   }, '');
 }

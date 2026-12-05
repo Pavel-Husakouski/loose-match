@@ -55,6 +55,33 @@ describe('diffOf', () => {
     expect(diffOf(schema, actual, failuresOf(schema, actual))).to.match('[1]\n- expected: <number>\n+ actual: x');
   });
 
+  it('renders nested array indices without dots between brackets', () => {
+    const schema = arrayOf(arrayOf(aNumber()));
+    const actual = [[1], [1, 2, 'x']];
+
+    expect(diffOf(schema, actual, failuresOf(schema, actual))).to.match(
+      '[1][2]\n- expected: <number>\n+ actual: x'
+    );
+  });
+
+  it('renders an array index under a property without a dot before the bracket', () => {
+    const schema = { list: arrayOf(aNumber()) };
+    const actual = { list: [1, 'x'] };
+
+    expect(diffOf(schema, actual, failuresOf(schema, actual))).to.match(
+      'list[1]\n- expected: <number>\n+ actual: x'
+    );
+  });
+
+  it('renders a mixed path with dots and brackets', () => {
+    const schema = { a: { b: arrayOf({ c: aNumber() }) } };
+    const actual = { a: { b: [{ c: 1 }, { c: 'x' }] } };
+
+    expect(diffOf(schema, actual, failuresOf(schema, actual))).to.match(
+      'a.b[1].c\n- expected: <number>\n+ actual: x'
+    );
+  });
+
   it('renders a missing key as an undefined actual', () => {
     const schema = { id: aNumber() };
     const actual = {};
