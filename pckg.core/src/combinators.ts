@@ -445,13 +445,14 @@ export function instanceOf<T, S extends ObjectRule<any> = ObjectRule<any>>(
 }
 
 /**
- * A rule - the strict equality to a value, e.g. a reference equality (===)
+ * A rule - strict equality (`===`), with `NaN` special-cased to match itself.
+ * Signed zero is not distinguished: `0` matches `-0`.
  * @param value The value
  * @returns The rule
  */
 export function strictEqual<T>(value: Narrow<T> | T): FunctionRule<T> {
   return function __strictEqual(o: unknown) {
-    if (value === o) {
+    if (value === o || (value !== value && o !== o)) {
       return __valid;
     }
 

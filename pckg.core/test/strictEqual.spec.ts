@@ -29,4 +29,13 @@ describe('strictEqual', () => {
     expect(validate(strictEqual(5), 5)).to.match([true]);
     expect(validate(strictEqual(5), '5')).to.match([false, [{ path: [], code: 'ref', message: 'expected strict equals Number 5, got String 5' }]]);
   });
+
+  it('strictEqual matches NaN, does not distinguish signed zero', () => {
+    // NaN equals NaN, unlike ===
+    expect(validate(strictEqual(NaN), NaN)).to.match([true]);
+
+    // signed zero is not supported: 0 and -0 are equal
+    expect(validate(strictEqual(0), -0)).to.match([true]);
+    expect(validate(strictEqual(-0), 0)).to.match([true]);
+  });
 });
