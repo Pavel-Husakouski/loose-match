@@ -1,3 +1,4 @@
+import { runInNewContext } from 'node:vm';
 import { Json, serialize } from '../src';
 import { expect } from './@expect';
 
@@ -44,6 +45,21 @@ describe('serialize', () => {
 
   it('renders regexps via RegExp#toString', () => {
     expect(serialize(/abc/gi)).to.match('/abc/gi');
+  });
+
+  it('serializes cross-realm Date, RegExp and Error like their local counterparts', () => {
+    const localDate = new Date(0);
+    const foreignDate = runInNewContext('new Date(0)') as Date;
+    expect(serialize(foreignDate)).to.match(serialize(localDate));
+    expect(serialize(foreignDate)).to.match('1970-01-01T00:00:00.000Z');
+
+    const localRegExp = /abc/gi;
+    const foreignRegExp = runInNewContext('/abc/gi') as RegExp;
+    expect(serialize(foreignRegExp)).to.match(serialize(localRegExp));
+    expect(serialize(foreignRegExp)).to.match('/abc/gi');
+
+    const foreignError = runInNewContext('new TypeError("boom")') as Error;
+    expect(serialize(foreignError)).to.match({ name: 'TypeError', message: 'boom' });
   });
 
   it('serializes nested objects and arrays structurally', () => {

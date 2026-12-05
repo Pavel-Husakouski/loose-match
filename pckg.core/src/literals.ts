@@ -79,7 +79,7 @@ export function aBigInt(): FunctionRule<bigint> {
  * @param rule
  */
 export function re(rule: RegExp): FunctionRule<string> {
-  __assert(rule != null && rule instanceof RegExp, 'rule must be a RegExp');
+  __assert(rule != null && __typeOf(rule) === '[object RegExp]', 'rule must be a RegExp');
   __assert(!rule.global && !rule.sticky, 'stateful regex (/g or /y) is not supported');
 
   return function __re(value: unknown) {
@@ -124,11 +124,11 @@ function __literalIs(a: any, b: any): boolean {
     return true;
   }
 
-  if (a instanceof Date && b instanceof Date) {
+  if (__typeOf(a) === '[object Date]' && __typeOf(b) === '[object Date]') {
     return a.getTime() === b.getTime();
   }
 
-  if (a instanceof RegExp && b instanceof RegExp) {
+  if (__typeOf(a) === '[object RegExp]' && __typeOf(b) === '[object RegExp]') {
     return a.toString() === b.toString();
   }
 

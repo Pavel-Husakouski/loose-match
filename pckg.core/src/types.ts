@@ -165,8 +165,8 @@ export function __isLiteral(value: any): value is LiteralTypes {
     typeof value === 'bigint' ||
     typeof value === 'boolean' ||
     typeof value === 'symbol' ||
-    value instanceof Date ||
-    value instanceof RegExp
+    __typeOf(value) === '[object Date]' ||
+    __typeOf(value) === '[object RegExp]'
   );
 }
 
@@ -269,10 +269,11 @@ export function serialize(value: unknown, seen: WeakSet<object> = new WeakSet())
   if (t === 'symbol') return `Symbol(${(value as symbol).description ?? ''})`;
   if (t === 'function') return `[Function: ${(value as Function).name || '<anonymous>'}]`;
 
-  if (value instanceof Date) {
-    return Number.isNaN(value.getTime()) ? 'Invalid Date' : value.toISOString();
+  if (__typeOf(value) === '[object Date]') {
+    const date = value as Date;
+    return Number.isNaN(date.getTime()) ? 'Invalid Date' : date.toISOString();
   }
-  if (value instanceof RegExp) return value.toString();
+  if (__typeOf(value) === '[object RegExp]') return (value as RegExp).toString();
 
   if (seen.has(value)) return '[Circular]';
   seen.add(value);
@@ -282,19 +283,20 @@ export function serialize(value: unknown, seen: WeakSet<object> = new WeakSet())
     const arr: Json[] = [];
     for (let i = 0; i < value.length; i++) arr.push(serialize(value[i], seen));
     result = arr;
-  } else if (value instanceof Error) {
+  } else if (__typeOf(value) === '[object Error]') {
+    const error = value as Error;
     // `name` and `message` are non-enumerable, so include them explicitly and
     // merge any own enumerable properties (e.g. `code`, `cause`).
     const obj: { [key: string]: Json } = {
-      name: serialize(value.name, seen),
-      message: serialize(value.message, seen),
+      name: serialize(error.name, seen),
+      message: serialize(error.message, seen),
     };
-    for (const key of Object.keys(value)) {
+    for (const key of Object.keys(error)) {
       if (key === 'name' || key === 'message') continue;
       // Same data-property definition as the plain-object branch, so an own
       // `__proto__` key on the Error cannot pollute the returned prototype.
       Object.defineProperty(obj, key, {
-        value: serialize((value as any)[key], seen),
+        value: serialize((error as any)[key], seen),
         enumerable: true,
         writable: true,
         configurable: true,

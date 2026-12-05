@@ -1,6 +1,7 @@
 import { describe, it } from 'mocha';
+import { runInNewContext } from 'node:vm';
 import { aBigInt, aBoolean, aDate, aNumber, aString, instanceOf, literal, re } from '../src/functions';
-import { validate } from '../src';
+import { __isLiteral, validate } from '../src';
 import { expect } from './@expect';
 
 describe('literal', () => {
@@ -139,6 +140,14 @@ describe('literal', () => {
     ]);
   });
 
+  it('date, cross-realm', () => {
+    const localDate = new Date(0);
+    const foreignDate = runInNewContext('new Date(0)') as Date;
+
+    expect(validate(literal(localDate), foreignDate)).to.match([true]);
+    expect(validate(literal(foreignDate), localDate)).to.match([true]);
+  });
+
   it('a number', () => {
     const schema = aNumber();
 
@@ -175,6 +184,13 @@ describe('literal', () => {
     const schema = aDate();
 
     expect(validate(schema, new Date())).to.match([true]);
+  });
+
+  it('date, cross-realm', () => {
+    const foreignDate = runInNewContext('new Date()') as Date;
+
+    expect(validate(aDate(), foreignDate)).to.match([true]);
+    expect(__isLiteral(foreignDate)).to.match(true);
   });
 
   it('date, failed', () => {
@@ -268,6 +284,14 @@ describe('literal', () => {
     const schema = literal(/test/);
 
     expect(validate(schema, /test/)).to.match([true]);
+  });
+
+  it('literal regexp, cross-realm', () => {
+    const localRegExp = /test/;
+    const foreignRegExp = runInNewContext('/test/') as RegExp;
+
+    expect(validate(literal(localRegExp), foreignRegExp)).to.match([true]);
+    expect(validate(literal(foreignRegExp), localRegExp)).to.match([true]);
   });
 
   it('literal regexp, failed', () => {

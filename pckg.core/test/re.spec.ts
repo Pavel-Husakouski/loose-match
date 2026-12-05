@@ -1,3 +1,4 @@
+import { runInNewContext } from 'node:vm';
 import { instanceOf, re } from '../src/functions';
 import { validate } from '../src';
 import { expect } from './@expect';
@@ -29,5 +30,21 @@ describe('re', () => {
       false,
       [{ path: [], code: 'regex', message: 'expected /a/i, got String b' }],
     ]);
+  });
+
+  it('accepts a cross-realm RegExp', () => {
+    const foreignRegExp = runInNewContext('/^test/') as RegExp;
+
+    expect(validate(re(foreignRegExp), 'test')).to.match([true]);
+    expect(validate(re(foreignRegExp), 'not-test')).to.match([
+      false,
+      [{ path: [], code: 'regex', message: 'expected /^test/, got String not-test' }],
+    ]);
+  });
+
+  it('rejects a stateful cross-realm RegExp at rule creation', () => {
+    expect(() => re(runInNewContext('/a/g') as RegExp)).to.throw(
+      instanceOf(Error, { message: 'stateful regex (/g or /y) is not supported' })
+    );
   });
 });
