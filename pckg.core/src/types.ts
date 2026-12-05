@@ -54,7 +54,7 @@ export type AtLeastTwoItems<T extends any> = [T, T, ...T[]];
 /**
  * The set of types eligible for literal narrowing (see {@link Narrow})
  */
-type Narrowable = string | number | bigint | boolean;
+type Narrowable = string | number | bigint | boolean | symbol;
 
 /**
  * Any callable value (a predicate or a rule). {@link Narrow} passes function-valued
