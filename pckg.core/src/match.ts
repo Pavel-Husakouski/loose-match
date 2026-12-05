@@ -63,13 +63,29 @@ function diffMessage(schema: SchemaRule<any>, actual: unknown, issues: Issue[]):
 }
 
 /**
+ * Guard a rule's return value against the `ValidationResult` contract. A rule
+ * that returns anything else (e.g. a malformed bare function returning
+ * `undefined` or `true`) fails loudly instead of leaking a non-result to callers.
+ */
+function __assertResult(result: unknown): ValidationResult<any> {
+  if (
+    Array.isArray(result) &&
+    ((result[0] === true && result.length === 1) || (result[0] === false && Array.isArray(result[1])))
+  ) {
+    return result as unknown as ValidationResult<any>;
+  }
+
+  throw new Error('rule returned an invalid result; expected [true] or [false, Issue[]]');
+}
+
+/**
  * An assertion function
  */
 export function match(actual: unknown) {
   return {
     with(schema: SchemaRule<any>, fn?: (arg: any) => any) {
       const rule = ruleOf(schema);
-      const [succeed, issues] = rule(actual);
+      const [succeed, issues] = __assertResult(rule(actual));
 
       if (succeed) {
         return;
@@ -114,5 +130,5 @@ export class AssertionError extends Error {
 export function validate<T extends SchemaRule<any>>(schema: T, value: unknown): ValidationResult<Infer<T>> {
   const rule = ruleOf(schema);
 
-  return rule(value as any);
+  return __assertResult(rule(value as any));
 }

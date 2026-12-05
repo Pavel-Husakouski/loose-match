@@ -52,6 +52,16 @@ describe('match issues', () => {
     match(42).with(aNumber());
   });
 
+  it('throws a clear Error when a bare-function rule returns a non-ValidationResult', () => {
+    const err = captured(() => match('x').with((() => undefined) as any));
+
+    expect(err).to.match(instanceOf(Error));
+    expect(err.message).to.match('rule returned an invalid result; expected [true] or [false, Issue[]]');
+    if (err instanceof AssertionError || !(err instanceof Error)) {
+      throw new AssertionError('expected a plain Error from the malformed rule', err, undefined);
+    }
+  });
+
   describe('with a failure callback', () => {
     it('suppresses the throw when the callback returns a falsy value', () => {
       match(42).with(aString(), () => false);
@@ -108,5 +118,29 @@ describe('validate', () => {
       false,
       [{ path: [], code: 'type', message: 'expected a string, got [object Number]' }],
     ]);
+  });
+
+  it('still returns [true] for a valid bare FunctionRule', () => {
+    expect(validate(aNumber(), 1)).to.match([true]);
+  });
+
+  it('throws a clear Error when a rule returns undefined', () => {
+    const err = captured(() => validate((() => undefined) as any, 'x'));
+
+    expect(err).to.match(instanceOf(Error));
+    expect(err.message).to.match('rule returned an invalid result; expected [true] or [false, Issue[]]');
+    if (err instanceof AssertionError || !(err instanceof Error)) {
+      throw new AssertionError('expected a plain Error from the malformed rule', err, undefined);
+    }
+  });
+
+  it('throws a clear Error when a rule returns true', () => {
+    const err = captured(() => validate((() => true) as any, 'x'));
+
+    expect(err).to.match(instanceOf(Error));
+    expect(err.message).to.match('rule returned an invalid result; expected [true] or [false, Issue[]]');
+    if (err instanceof AssertionError || !(err instanceof Error)) {
+      throw new AssertionError('expected a plain Error from the malformed rule', err, undefined);
+    }
   });
 });
