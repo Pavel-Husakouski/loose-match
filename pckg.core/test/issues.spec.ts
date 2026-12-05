@@ -13,7 +13,7 @@ import {
   strictEqual,
   tuple,
 } from '../src/functions';
-import { validate } from '../src';
+import { formatIssues, validate } from '../src';
 import { expect } from './@expect';
 
 describe('issues', () => {
@@ -254,5 +254,26 @@ describe('issues', () => {
         },
       ],
     ]);
+  });
+
+  it('formats paths with the same syntax as formatPath / diffOf', () => {
+    const format = (path: PropertyKey[], message = 'boom') =>
+      formatIssues([{ path, code: 'type', message }]);
+
+    expect(format(['id', 0], 'expected a number')).to.match('id[0] expected a number');
+    expect(format([0, 2])).to.match('[0][2] boom');
+    expect(format(['id'])).to.match('id boom');
+    expect(format(['a', 'b'])).to.match('a.b boom');
+    expect(format([0, 'id'])).to.match('[0].id boom');
+    expect(format([])).to.match('boom');
+  });
+
+  it('joins multiple issues with "; "', () => {
+    expect(
+      formatIssues([
+        { path: ['id', 0], code: 'type', message: 'expected a number' },
+        { path: ['name'], code: 'type', message: 'expected a string' },
+      ])
+    ).to.match('id[0] expected a number; name expected a string');
   });
 });

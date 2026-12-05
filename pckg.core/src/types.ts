@@ -130,7 +130,18 @@ export function __invalid(
 export function formatIssues(issues: Issue[]): string {
   return issues
     .map((issue) => {
-      const prefix = issue.path.map((p) => `[${String(p)}]`).join(' ');
+      // Mirror `formatPath` in expressions.ts (minus its nullable `?` suffix):
+      // a numeric segment is `[n]`; a string segment is bare when first and
+      // `.str` otherwise, e.g. `['id', 0]` -> `id[0]`, `[0, 2]` -> `[0][2]`.
+      const prefix = issue.path.reduce<string>(
+        (acc, segment) =>
+          typeof segment === 'number'
+            ? `${acc}[${segment}]`
+            : acc
+              ? `${acc}.${String(segment)}`
+              : String(segment),
+        ''
+      );
       return prefix ? `${prefix} ${issue.message}` : issue.message;
     })
     .join('; ');
