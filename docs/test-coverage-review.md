@@ -153,8 +153,8 @@ symbols. *flag: typing.*
 
 ### Low (notable)
 
-- [ ] open A30 — `aDate()` accepts Invalid Date (checks `[object Date]` only) — root enabler of A1;
-semantics unpinned. *flag: functionality.*
+- [x] fixed A30 — `aDate()` accepts Invalid Date (checks `[object Date]` only) — root enabler of A1;
+semantics pinned: Invalid Date supported in value (`aDate`) and schema (`literal`). *flag: functionality.*
 
 - [ ] open A31 — `strictEqual(NaN)` never matches (=== semantics) and `strictEqual(0)` vs `-0` matches —
 asymmetric with `literal(NaN)` (which matches). *flag: coercion.*
