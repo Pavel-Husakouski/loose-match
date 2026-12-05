@@ -135,7 +135,7 @@ tested. *flags: error-handling, match/validate.*
 `nodeNext`/`exports` resolution check (all consumers use legacy `moduleResolution:node`).
 *flag: package/build.*
 
-- [x] open A26 — `stripInternal` unguarded / runtime↔type mismatch — `__assert`/`__invalid` stripped from
+- [x] fixed A26 — `stripInternal` unguarded / runtime↔type mismatch — `__assert`/`__invalid` stripped from
 `.d.ts` but still runtime exports via `export *`; `NarrowRaw`'s "must survive stripInternal" has
 no guard. *flag: package/build.*
 
@@ -165,7 +165,7 @@ asymmetric with `literal(NaN)` (which matches). *flag: coercion.*
 - [x] fixed A33 — `serialize` silent data loss — sparse holes→`'undefined'` and symbol keys fixed; `-0`
 collapse in diff `render` left as known issue. *flags: serialize/diff, robustness.*
 
-- [ ] open A34 — Hostile getters/Proxies propagate raw throws before any user predicate (throwing
+- [x] fixed A34 — Hostile getters/Proxies propagate raw throws before any user predicate (throwing
 `Symbol.toStringTag`, Proxy `get`/`getPrototypeOf`, revoked Proxy). *flag: robustness.*
 
 - [ ] open A35 — Dead test files — `@infer-nested-array.repro.ts` doesn't match `*.spec.ts` (never runs)
