@@ -281,7 +281,11 @@ export function serialize(value: unknown, seen: WeakSet<object> = new WeakSet())
   let result: Json;
   if (Array.isArray(value)) {
     const arr: Json[] = [];
-    for (let i = 0; i < value.length; i++) arr.push(serialize(value[i], seen));
+    for (let i = 0; i < value.length; i++) {
+      // A hole is not an explicit `undefined`: keep them distinct so a sparse
+      // array does not silently collapse onto `[undefined, ...]`.
+      arr.push(Object.prototype.hasOwnProperty.call(value, i) ? serialize(value[i], seen) : '[hole]');
+    }
     result = arr;
   } else if (__typeOf(value) === '[object Error]') {
     const error = value as Error;
@@ -291,11 +295,20 @@ export function serialize(value: unknown, seen: WeakSet<object> = new WeakSet())
       name: serialize(error.name, seen),
       message: serialize(error.message, seen),
     };
-    for (const key of Object.keys(error)) {
+    const keys = [
+      ...Object.keys(error),
+      ...Object.getOwnPropertySymbols(error).filter((s) =>
+        Object.prototype.propertyIsEnumerable.call(error, s),
+      ),
+    ];
+    for (const key of keys) {
       if (key === 'name' || key === 'message') continue;
+      // Encode a symbol key with a `[Symbol(...)]` prefix so it cannot collapse
+      // into an identically-named string key.
+      const k = typeof key === 'symbol' ? `[Symbol(${key.description ?? ''})]` : key;
       // Same data-property definition as the plain-object branch, so an own
       // `__proto__` key on the Error cannot pollute the returned prototype.
-      Object.defineProperty(obj, key, {
+      Object.defineProperty(obj, k, {
         value: serialize((error as any)[key], seen),
         enumerable: true,
         writable: true,
@@ -305,10 +318,19 @@ export function serialize(value: unknown, seen: WeakSet<object> = new WeakSet())
     result = obj;
   } else {
     const obj: { [key: string]: Json } = {};
-    for (const key of Object.keys(value)) {
+    const keys = [
+      ...Object.keys(value),
+      ...Object.getOwnPropertySymbols(value).filter((s) =>
+        Object.prototype.propertyIsEnumerable.call(value, s),
+      ),
+    ];
+    for (const key of keys) {
+      // Encode a symbol key with a `[Symbol(...)]` prefix so it cannot collapse
+      // into an identically-named string key.
+      const k = typeof key === 'symbol' ? `[Symbol(${key.description ?? ''})]` : key;
       // Define as a data property so an own `__proto__` key cannot invoke the
       // inherited setter and pollute the returned tree's prototype.
-      Object.defineProperty(obj, key, {
+      Object.defineProperty(obj, k, {
         value: serialize((value as any)[key], seen),
         enumerable: true,
         writable: true,
