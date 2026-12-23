@@ -1,3 +1,7 @@
+In honour of Clint Eastwood and the Man with No Name
+
+![Clint Eastwood](https://raw.githubusercontent.com/Pavel-Husakouski/loose-match/main/img/clint_eastwood.jpg "Clint Eastwood as the Man with No Name")
+
 # @beeff/loose-match
 
 An asymmetric pattern matching library for TypeScript.
